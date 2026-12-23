@@ -123,9 +123,9 @@ export function violationText(violation: Violation, name: (id: string) => string
     case 'exact_insufficient':
       return `${prefix}на деле доступно только ${amount}.`;
     case 'cash_not_multiple_of_step':
-      return prefix + 'наличные должны быть кратны 500 ₽.';
+      return prefix + 'наличные должны быть кратны 100 ₽.';
     case 'atm_not_multiple_of_step':
-      return 'Сумма для банкомата не кратна 500 ₽.';
+      return 'Сумма для банкомата не кратна 100 ₽.';
     case 'main_envelope_required':
       return 'Не выбран основной конверт. Отметьте его на странице «Конверты».';
     default:
@@ -140,7 +140,7 @@ const NOTE_ISSUES: Record<string, string> = {
   receipt_notes_mismatch: 'названные купюры поступления не дают его суммы: принят набор от крупных к мелким.',
   exchange_needed: 'Банкомат не выдаёт нужные купюры: часть суммы придётся разменять.',
   atm_amount_unavailable: 'Сумму снятия не набрать купюрами, которые выдаёт банкомат.',
-  small_change: 'В листе есть суммы не кратные 500 ₽: мелочь перекладывается вручную.',
+  small_change: 'В листе есть суммы не кратные 100 ₽: мелочь перекладывается вручную.',
 };
 
 export function noteIssueText(

@@ -17,6 +17,6 @@ enum NotesIssueCode: string
     case ExchangeNeeded = 'exchange_needed';
     /** Сумму снятия не набрать разрешёнными номиналами банкомата. */
     case AtmAmountUnavailable = 'atm_amount_unavailable';
-    /** В документе есть суммы не кратные 500 ₽: мелочь перекладывается вручную. */
+    /** В документе есть суммы не кратные 100 ₽: мелочь перекладывается вручную. */
     case SmallChange = 'small_change';
 }

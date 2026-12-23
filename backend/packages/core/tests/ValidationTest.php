@@ -24,17 +24,18 @@ final class ValidationTest extends TestCase
         $full = F::calc($empty, DocumentType::Full, [F::cashIncome(1_000)], [F::row('a', plus: 1_000)]);
         self::assertTrue($full->has(ViolationCode::FirstMustBeInitial));
 
-        $initial = F::calc($empty, DocumentType::Initial, [], [F::row('main', bank: 12_300), F::row('a', cash: 2_300)]);
+        $initial = F::calc($empty, DocumentType::Initial, [], [F::row('main', bank: 12_340), F::row('a', cash: 2_360)]);
         self::assertTrue($initial->isValid());
-        // Начальные остатки — не доход, не приход и не расход.
-        self::assertEquals(F::rub(15_000), $initial->document->totals->initialBalance);
+        // Начальные остатки — не доход, не приход и не расход. По плану 12 300 + 2 400.
+        self::assertEquals(F::rub(14_700), $initial->document->totals->initialBalance);
         self::assertTrue($initial->document->totals->income->isZero());
         self::assertTrue($initial->document->totals->unaccountedInflow()->isZero());
         self::assertTrue($initial->document->totals->consumption()->isZero());
         // Округлённое и точное значения хранятся рядом.
-        self::assertEquals(F::rub(2_500), $initial->stateAfter?->envelope('a')?->cash->plan);
-        self::assertEquals(F::rub(2_300), $initial->stateAfter?->envelope('a')?->cash->exact);
-        self::assertEquals(F::rub(12_500), $initial->stateAfter?->envelope('main')?->bank->plan);
+        self::assertEquals(F::rub(2_400), $initial->stateAfter?->envelope('a')?->cash->plan);
+        self::assertEquals(F::rub(2_360), $initial->stateAfter?->envelope('a')?->cash->exact);
+        self::assertEquals(F::rub(12_300), $initial->stateAfter?->envelope('main')?->bank->plan);
+        self::assertEquals(F::rub(12_340), $initial->stateAfter?->envelope('main')?->bank->exact);
         self::assertSame(F::TODAY, $initial->stateAfter?->lastDocumentDate?->iso);
     }
 
@@ -201,19 +202,23 @@ final class ValidationTest extends TestCase
         self::assertTrue($cashOnly->document->actions->atmNet->isZero());
     }
 
-    public function testCashReceiptNotAMultipleOf500MustBeHandledExplicitly(): void
+    public function testCashReceiptNotAMultipleOfStepMustBeHandledExplicitly(): void
     {
-        // F14: пришло 5 300 наличными. 300 нельзя разложить купюрами, их оформляют изъятием.
+        // F14: пришло 5 350 наличными. 50 нельзя разложить купюрами, их оформляют изъятием.
         $state = F::state([F::env('a'), F::env('b')], main: null);
 
-        $silent = F::calc($state, DocumentType::Full, [F::cashIncome(5_300)], [F::row('a', plus: 5_300)]);
+        $silent = F::calc($state, DocumentType::Full, [F::cashIncome(5_350)], [F::row('a', plus: 5_350)]);
         self::assertTrue($silent->has(ViolationCode::CashNotMultipleOfStep));
 
-        $explicit = F::calc($state, DocumentType::Full, [F::cashIncome(5_300)], [
-            F::row('a', plus: 5_300, withdrawals: [F::toTarget(300)]),
+        $explicit = F::calc($state, DocumentType::Full, [F::cashIncome(5_350)], [
+            F::row('a', plus: 5_350, withdrawals: [F::toTarget(50)]),
         ]);
         self::assertTrue($explicit->isValid());
-        self::assertEquals(F::rub(5_000), $explicit->stateAfter?->envelope('a')?->cash->plan);
+        self::assertEquals(F::rub(5_300), $explicit->stateAfter?->envelope('a')?->cash->plan);
+
+        // Сумма, кратная 100 ₽, раскладывается без изъятия.
+        $hundreds = F::calc($state, DocumentType::Full, [F::cashIncome(5_300)], [F::row('a', plus: 5_300)]);
+        self::assertTrue($hundreds->isValid());
     }
 
     public function testDepositIsSuggestedWhenCashGoesToTheBank(): void

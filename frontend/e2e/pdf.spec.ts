@@ -188,7 +188,7 @@ test('страницы листа и отчёта печатаются из бр
 
   await page.goto('/documents/3');
   await expect(page.getByRole('heading', { name: 'Лист № 3. Ревизия от 05.11.2026' })).toBeVisible();
-  await expect(page.getByRole('cell', { name: /28 200,50/ }).first()).toBeVisible();
+  await expect(page.getByRole('cell', { name: /28 040,50/ }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Что сделать руками' })).toBeVisible();
   await expect(page.locator('.topbar')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Скачать PDF листа' })).toBeHidden();
@@ -203,7 +203,7 @@ test('страницы листа и отчёта печатаются из бр
   await page.goto('/reports?kind=month&year=2026&index=11');
   await expect(page.getByRole('heading', { name: 'Ноябрь 2026', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Баланс периода' })).toBeVisible();
-  await expect(page.getByText('точно 20 799,50').first()).toBeVisible();
+  await expect(page.getByText('точно 20 959,50').first()).toBeVisible();
   await expect(page.locator('.topbar')).toBeHidden();
   await expect(page.getByRole('navigation', { name: 'Вид периода' })).toBeHidden();
   await expect(page.getByRole('navigation', { name: 'Соседние периоды' })).toBeHidden();

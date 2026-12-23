@@ -178,6 +178,28 @@ def documents(a, b, budget):
     check(status == 200 and body['valid'] and body['document']['actions']['withdrawFromAtm'] == 500000,
           'А: предпросмотр листа — снять в банкомате 5 000')
 
+    # Шаг раскладки — 100 ₽. В настройках банкомат выдаёт только 5 000 и 1 000: мелкие купюры получают разменом.
+    def with_cash(first, second, atm=None):
+        form = dict(sheet, rows=[row('main', '20000', '20000', bank='30000'), row('goal', '5000', '5000'),
+                                 row('a', first), row('b', second)])
+        return form if atm is None else dict(form, notes={'atmDenominations': atm, 'released': {}, 'receipts': {}})
+    status, body, _ = a.request('POST', '/api/budget/documents/preview', {'form': with_cash('6300', '3700')})
+    notes = body['plan']['notes'] if status == 200 and body['valid'] else {}
+    check(notes.get('atmWithdraw') == {'1000': 5}
+          and notes.get('exchange') == {'give': {'1000': 1}, 'receive': {'500': 1, '200': 2, '100': 1}}
+          and 'exchange_needed' in {issue['code'] for issue in notes.get('issues', [])},
+          'А: суммы в сотнях — банкомат без мелких купюр, 1 000 ₽ уходит на размен')
+    # В листе названы все шесть номиналов: банкомат выдаёт и купюры 200 и 100 ₽, размен не нужен.
+    status, body, _ = a.request('POST', '/api/budget/documents/preview',
+                                {'form': with_cash('6300', '3700', [5000, 2000, 1000, 500, 200, 100])})
+    notes = body['plan']['notes'] if status == 200 and body['valid'] else {}
+    check(notes.get('atmWithdraw') == {'2000': 1, '1000': 2, '500': 1, '200': 2, '100': 1} and notes.get('exchange') is None,
+          'А: суммы в сотнях — банкомат выдаёт и купюры 200 и 100 ₽')
+    status, body, _ = a.request('POST', '/api/budget/documents/preview', {'form': with_cash('6350', '3650')})
+    check(status == 200 and not body['valid'] and body['plan'] is None
+          and {item['code'] for item in body['violations']} == {'cash_not_multiple_of_step'},
+          'А: наличные с полтинником купюрами не раскладываются')
+
     # Восемь одновременных нажатий «Зафиксировать» с одной меткой запроса.
     key = str(uuid.uuid4())
     answers = together(a, [{'form': sheet, 'stateVersion': version, 'requestKey': key}] * 8)
@@ -383,7 +405,7 @@ def main():
     b, _ = account('b')
     status, body, _ = b.request('GET', '/api/budget')
     check(status == 200 and body['stateVersion'] == 1 and body['tree'] == []
-          and body['settings'] == {'timezone': 'Europe/Moscow', 'atmDenominations': [5000, 2000, 1000, 500]},
+          and body['settings'] == {'timezone': 'Europe/Moscow', 'atmDenominations': [5000, 2000, 1000, 500, 200, 100]},
           'Б: видит только свой бюджет')
     status, body, _ = a.request('GET', '/api/budget')
     check(status == 200 and body['settings']['timezone'] == 'Asia/Omsk', 'А: бюджет не изменился после действий Б')

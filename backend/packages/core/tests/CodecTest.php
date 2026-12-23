@@ -232,6 +232,33 @@ final class CodecTest extends TestCase
         self::assertSame($read->normalized, $again->normalized);
     }
 
+    public function testEveryDenominationCanBeNamedInTheForm(): void
+    {
+        // Банкомат выдаёт все шесть номиналов, из конверта вынимают и мелкие купюры.
+        $form = self::form();
+        $form['notes']['atmDenominations'] = [100, 200, 500, 1000, 2000, 5000];
+        $form['notes']['released']['a'] = ['500' => 1, '200' => 2, '100' => 1];
+
+        $read = InputReader::read($form, [Denomination::R5000]);
+
+        self::assertSame([], $read->errors);
+        self::assertSame(Denomination::descending(), $read->notes->atmDenominations);
+        self::assertSame(['500' => 1, '200' => 2, '100' => 1], PlanCodec::notes($read->notes->released['a']));
+        self::assertSame([5000, 2000, 1000, 500, 200, 100], $read->normalized['notes']['atmDenominations']);
+
+        // Список в форме не назван: берётся список из настроек бюджета.
+        unset($form['notes']['atmDenominations']);
+        $default = InputReader::read($form, [Denomination::R1000, Denomination::R200, Denomination::R100]);
+        self::assertSame([Denomination::R1000, Denomination::R200, Denomination::R100], $default->notes->atmDenominations);
+
+        // Повтор, лишнее значение и купюра 50 ₽ отклоняются.
+        foreach ([[100, 100], [5000, 2000, 1000, 500, 200, 100, 100], [200, 50]] as $rejected) {
+            $form['notes']['atmDenominations'] = $rejected;
+            $codes = array_map(static fn (InputError $e): string => $e->path . ':' . $e->code, InputReader::read($form, [])->errors);
+            self::assertContains('notes.atmDenominations', array_map(static fn (string $c): string => explode(':', $c)[0], $codes));
+        }
+    }
+
     public function testDefaultsWhenOptionalPartsAreAbsent(): void
     {
         $read = InputReader::read(['type' => 'revision', 'date' => '2026-12-22'], [Denomination::R1000]);
@@ -257,7 +284,7 @@ final class CodecTest extends TestCase
         $form['rows'][1]['transfer'] = '99999999999';
         $form['rows'][1]['withdrawals'][0]['kind'] = null;
         $form['rows'][1]['note'] = str_repeat('я', 121);
-        $form['notes']['atmDenominations'] = [100];
+        $form['notes']['atmDenominations'] = [50];
         $form['notes']['released']['a'] = ['5000' => -1];
 
         $read = InputReader::read($form, Denomination::descending());

@@ -15,7 +15,7 @@ use Tests\TestCase;
  * 01.04 начальные остатки: счёт 10 000, дом 4 000 наличными, накопления 30 000 в банке, резерв 5 000 наличными.
  * 10.04 раскладка 65 000: счёту 20 000, дому 25 000, накоплениям 15 000, резерву 5 000;
  *       в сейф 1 000 из дома и 3 000 из резерва.
- * 05.05 ревизия: на счёте 28 200,50, в доме 9 000; из сейфа вернулись 2 000 в дом, из дома 1 500 на поездку.
+ * 05.05 ревизия: на счёте 28 040,50, в доме 9 000; из сейфа вернулись 2 000 в дом, из дома 1 500 на поездку.
  */
 final class ReportsTest extends TestCase
 {
@@ -92,16 +92,16 @@ final class ReportsTest extends TestCase
         self::assertSame(0, $may['withdrawnToStorage']);
         self::assertSame(150_000, $may['withdrawnToTarget']);
         self::assertSame([['kind' => 'target_expense', 'purpose' => 'Поездка', 'plan' => 150_000, 'actual' => 150_000]], $may['purposes']);
-        // Потрачено: счёт 30 000 − 28 000 по плану (28 200,50 по факту), дом 28 000 − 9 000.
+        // Потрачено: счёт 30 000 − 28 000 по плану (28 040,50 по факту), дом 28 000 − 9 000.
         self::assertSame(
             [
                 'known' => true,
                 'plan' => 2_100_000,
-                'exact' => 2_079_950,
+                'exact' => 2_095_950,
                 'unaccountedInflow' => 0,
                 'unaccountedInflowExact' => 0,
                 'stretches' => [[
-                    'from' => '2027-04-10', 'to' => '2027-05-05', 'plan' => 2_100_000, 'exact' => 2_079_950,
+                    'from' => '2027-04-10', 'to' => '2027-05-05', 'plan' => 2_100_000, 'exact' => 2_095_950,
                     'unaccountedInflow' => 0, 'unaccountedInflowExact' => 0, 'skippedPlaces' => 0,
                 ]],
             ],
@@ -113,7 +113,7 @@ final class ReportsTest extends TestCase
         self::assertSame(2, $may['opening']['number']);
         self::assertSame(11_000_000, $may['opening']['total']['plan']);
         self::assertSame(-2_050_000, $may['balanceChange']);
-        self::assertSame(['plan' => 8_950_000, 'exact' => 8_970_050], $may['closing']['total']);
+        self::assertSame(['plan' => 8_950_000, 'exact' => 8_954_050], $may['closing']['total']);
         self::assertSame($may['closing']['total']['plan'], $may['opening']['total']['plan'] + $may['balanceChange']);
     }
 
@@ -135,7 +135,7 @@ final class ReportsTest extends TestCase
             self::assertSame(200_000, $digest['storageReturns']);
             self::assertSame(6_700_000, $digest['allocated']);
             self::assertSame(2_100_000, $digest['consumption']['plan']);
-            self::assertSame(2_079_950, $digest['consumption']['exact']);
+            self::assertSame(2_095_950, $digest['consumption']['exact']);
             self::assertCount(2, $digest['consumption']['stretches']);
             self::assertSame(400_000, $digest['withdrawnToStorage']);
             self::assertSame(150_000, $digest['withdrawnToTarget']);
@@ -252,7 +252,7 @@ final class ReportsTest extends TestCase
         self::assertSame('2027-06-15', $dashboard['today']);
         self::assertSame(
             [
-                ['type' => 'current', 'cashPlan' => 950_000, 'cashExact' => 950_000, 'bankPlan' => 2_800_000, 'bankExact' => 2_820_050],
+                ['type' => 'current', 'cashPlan' => 950_000, 'cashExact' => 950_000, 'bankPlan' => 2_800_000, 'bankExact' => 2_804_050],
                 ['type' => 'future', 'cashPlan' => 0, 'cashExact' => 0, 'bankPlan' => 0, 'bankExact' => 0],
                 ['type' => 'reserve', 'cashPlan' => 700_000, 'cashExact' => 700_000, 'bankPlan' => 0, 'bankExact' => 0],
                 ['type' => 'savings', 'cashPlan' => 0, 'cashExact' => 0, 'bankPlan' => 4_500_000, 'bankExact' => 4_500_000],
@@ -263,7 +263,7 @@ final class ReportsTest extends TestCase
             [
                 ['number' => 1, 'date' => '2027-04-01', 'type' => 'initial', 'saved' => ['plan' => 3_500_000, 'exact' => 3_500_000], 'total' => ['plan' => 4_900_000, 'exact' => 4_900_000]],
                 ['number' => 2, 'date' => '2027-04-10', 'type' => 'full', 'saved' => ['plan' => 5_200_000, 'exact' => 5_200_000], 'total' => ['plan' => 11_000_000, 'exact' => 11_000_000]],
-                ['number' => 3, 'date' => '2027-05-05', 'type' => 'revision', 'saved' => ['plan' => 5_200_000, 'exact' => 5_200_000], 'total' => ['plan' => 8_950_000, 'exact' => 8_970_050]],
+                ['number' => 3, 'date' => '2027-05-05', 'type' => 'revision', 'saved' => ['plan' => 5_200_000, 'exact' => 5_200_000], 'total' => ['plan' => 8_950_000, 'exact' => 8_954_050]],
             ],
             $dashboard['timeline'],
         );
@@ -438,7 +438,7 @@ final class ReportsTest extends TestCase
 
         self::assertSame(6_500_000, $this->digest('all')['income']);
         $log = (string) file_get_contents($this->logFile());
-        foreach (['Сейф', 'Поездка', 'Накопления', '28200'] as $marker) {
+        foreach (['Сейф', 'Поездка', 'Накопления', '28040'] as $marker) {
             self::assertStringNotContainsString($marker, $log);
         }
     }

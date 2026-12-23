@@ -77,8 +77,8 @@ final class DocumentsTest extends TestCase
             'stateVersion' => 2,
             'requestKey' => (string) Str::uuid(),
             'form' => ['type' => 'initial', 'date' => $today, 'rows' => [
-                self::row('food', cash: '3000', bank: '19800'),
-                self::row('tools', cash: '1000', bank: '300'),
+                self::row('food', cash: '3000', bank: '19960'),
+                self::row('tools', cash: '1000', bank: '460'),
                 self::row('paint', cash: '2500'),
                 self::row('rent', bank: '15000'),
             ]],
@@ -88,12 +88,12 @@ final class DocumentsTest extends TestCase
         $totals = array_column($budget['tree'], 'totals', 'id');
         self::assertSame(350_000, $totals['repair']['cashPlan']);
         self::assertSame(50_000, $totals['repair']['bankPlan']);
-        self::assertSame(30_000, $totals['repair']['bankExact']);
+        self::assertSame(46_000, $totals['repair']['bankExact']);
         self::assertSame(1_550_000, $totals['home']['bankPlan']);
         // Итог бюджета — сумма конвертов. Группы второй раз не считаются.
         self::assertSame(650_000, $budget['total']['cashPlan']);
         self::assertSame(3_550_000, $budget['total']['bankPlan']);
-        self::assertSame(3_510_000, $budget['total']['bankExact']);
+        self::assertSame(3_542_000, $budget['total']['bankExact']);
         self::assertSame(
             $budget['total']['cashPlan'] + $budget['total']['bankPlan'],
             $totals['food']['cashPlan'] + $totals['food']['bankPlan'] + $totals['home']['cashPlan'] + $totals['home']['bankPlan'],
@@ -211,6 +211,83 @@ final class DocumentsTest extends TestCase
         self::assertSame(1, DB::table('documents')->count());
         // Отклонённый ввод не попадает в журнал.
         self::assertSame('', (string) file_get_contents($this->logFile()));
+    }
+
+    public function testAmountsInHundredsGetNotesOf200And100AndFiftiesAreRejected(): void
+    {
+        $this->ownerWithEnvelopes();
+        // Пришло 12 350 ₽ на карту: наличными 2 300 и 400, цели 5 000, на счёте остаётся 4 650.
+        $form = $this->form('full', [self::income('12 350')], [
+            self::row('main', '4650', '4650', bank: '12350'),
+            self::row('goal', '5000', '5000'),
+            self::row('a', '2300'),
+            self::row('b', '400'),
+        ]);
+
+        // Наличные с полтинником купюрами не разложить: 2 350 отклоняется, ничего не записано.
+        $odd = $form;
+        $odd['rows'][0]['plus'] = $odd['rows'][0]['transfer'] = '4600';
+        $odd['rows'][2]['plus'] = '2350';
+        $codes = array_column($this->commit($odd)->assertStatus(422)->json('violations'), 'envelopeId', 'code');
+        self::assertSame(['cash_not_multiple_of_step' => 'a', 'atm_not_multiple_of_step' => null], $codes);
+        self::assertSame(1, DB::table('documents')->count());
+
+        // Суммы, кратные 100 ₽, записываются: прежний шаг 500 ₽ не действует.
+        $this->commit($form)->assertStatus(201)->assertJsonPath('number', 2);
+        $balances = $this->balances();
+        self::assertSame(230_000, $balances['a']['cashPlan']);
+        self::assertSame(40_000, $balances['b']['cashPlan']);
+        self::assertSame(465_000, $balances['main']['bankPlan']);
+
+        $document = $this->getJson('/api/budget/documents/2')->assertOk()->json();
+        self::assertSame(270_000, $document['document']['actions']['withdrawFromAtm']);
+        $actions = $document['plan']['actions'];
+        $withdraw = $actions[array_search('withdraw_cash', array_column($actions, 'kind'), true)];
+        self::assertSame(['2000' => 1, '200' => 3, '100' => 1], $withdraw['notes']);
+        $put = array_column(array_filter($actions, static fn (array $a): bool => $a['kind'] === 'put_into_envelope'), 'newNotes', 'envelopeId');
+        self::assertSame(['a' => ['2000' => 1, '200' => 1, '100' => 1], 'b' => ['200' => 2]], $put);
+        self::assertSame([], $document['plan']['notes']['issues']);
+        self::assertNull($document['plan']['notes']['exchange']);
+        self::assertTrue($document['plan']['matchesSheet']);
+
+        // Сверка округляет до 100 ₽: в конверте насчитали 2 360, по плану 2 400, точная сумма хранится рядом.
+        $revision = $this->form('revision', [], [
+            self::row('main'), self::row('goal'), self::row('a', cash: '2360'), self::row('b'),
+        ]);
+        $this->commit($revision)->assertStatus(201)->assertJsonPath('number', 3);
+        $balances = $this->balances();
+        self::assertSame(240_000, $balances['a']['cashPlan']);
+        self::assertSame(236_000, $balances['a']['cashExact']);
+
+        // Банкомат без купюр мельче 500 ₽: лист считается, но честно говорит про размен и про сумму, которую не выдадут.
+        $coarse = $this->form('full', [self::income('2 700')], [
+            self::row('main', bank: '7350'), self::row('goal'), self::row('a', '2300'), self::row('b', '400'),
+        ]);
+        $coarse['notes'] = ['atmDenominations' => [5000, 2000, 1000, 500], 'released' => [], 'receipts' => []];
+        $preview = $this->postJson('/api/budget/documents/preview', ['form' => $coarse])->assertOk()->json();
+        self::assertTrue($preview['valid']);
+        self::assertSame(['exchange_needed', 'atm_amount_unavailable'], array_column($preview['plan']['notes']['issues'], 'code'));
+        self::assertSame(['2000' => 1], $preview['plan']['notes']['atmWithdraw']);
+        self::assertSame(['200' => 3, '100' => 1], $preview['plan']['notes']['exchange']['receive']);
+        // В листе названы все шесть номиналов и мелкие купюры наличного поступления: размен не нужен.
+        $all = $this->form('full', [self::income('2 700', 'cash')], [
+            self::row('main'), self::row('goal'), self::row('a', '2300'), self::row('b', '400'),
+        ]);
+        $all['notes'] = [
+            'atmDenominations' => [5000, 2000, 1000, 500, 200, 100],
+            'released' => [],
+            'receipts' => ['0' => ['2000' => 1, '200' => 3, '100' => 1]],
+        ];
+        $preview = $this->postJson('/api/budget/documents/preview', ['form' => $all])->assertOk()->json();
+        self::assertTrue($preview['valid']);
+        self::assertSame([], $preview['formErrors'] ?? []);
+        self::assertSame([], $preview['plan']['notes']['issues']);
+        self::assertSame([], $preview['plan']['notes']['atmWithdraw']);
+        self::assertSame(
+            ['a' => ['2000' => 1, '200' => 1, '100' => 1], 'b' => ['200' => 2]],
+            array_column($preview['plan']['notes']['rows'], 'putInExisting', 'envelopeId'),
+        );
+        self::assertSame(3, DB::table('documents')->count());
     }
 
     public function testRepeatedRequestDoesNotCreateASecondDocument(): void

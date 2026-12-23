@@ -24,7 +24,7 @@ final class DeletionTest extends TestCase
     use BuildsBudget;
     use ThreeSheetBudget;
 
-    private const array MARKS = ['owner@example.test', 'example.test', 'Продукты', 'Накопления', 'Отпуск', 'Сейф', 'Подработка', '28200', '28 200'];
+    private const array MARKS = ['owner@example.test', 'example.test', 'Продукты', 'Накопления', 'Отпуск', 'Сейф', 'Подработка', '28040', '28 040'];
 
     protected function setUp(): void
     {

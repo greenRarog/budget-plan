@@ -79,12 +79,12 @@ final readonly class Notes
         return new self($counts);
     }
 
-    /** Сумма набора в шагах по 500 ₽. */
+    /** Сумма набора в шагах по 100 ₽. */
     public function units(): int
     {
         $units = 0;
         foreach ($this->counts as $value => $count) {
-            $units += intdiv($value, 500) * $count;
+            $units += Denomination::from($value)->units() * $count;
         }
 
         return $units;

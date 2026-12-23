@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace BudgetPlan\Core\Money;
 
-/** Округление сверенного остатка до ближайших 500 ₽, половина — от нуля (R06, F03). */
+/** Округление сверенного остатка до ближайших 100 ₽, половина — от нуля (R06, F03). */
 final class Rounding
 {
-    public const int STEP_KOPECKS = 50_000;
+    public const int STEP_KOPECKS = 10_000;
 
     public static function toNearestStep(Money $exact, int $stepKopecks = self::STEP_KOPECKS): Money
     {

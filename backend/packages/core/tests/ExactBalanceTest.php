@@ -97,15 +97,15 @@ final class ExactBalanceTest extends TestCase
 
     public function testEnvelopeWithSmallExactRemainderIsNotEmpty(): void
     {
-        // 200 ₽ округляются до нуля, но конверт с ними архивировать нельзя.
+        // 40 ₽ округляются до нуля, но конверт с ними архивировать нельзя.
         $state = F::state([F::env('main'), F::env('a')]);
 
-        $result = F::calc($state, DocumentType::Revision, [], [F::row('a', bank: 200)]);
+        $result = F::calc($state, DocumentType::Revision, [], [F::row('a', bank: 40)]);
 
         self::assertTrue($result->isValid());
         $envelope = $result->stateAfter?->envelope('a');
         self::assertTrue($envelope?->bank->plan->isZero());
-        self::assertEquals(F::rub(200), $envelope?->bank->exact);
+        self::assertEquals(F::rub(40), $envelope?->bank->exact);
         self::assertFalse($envelope?->canBeArchived());
     }
 

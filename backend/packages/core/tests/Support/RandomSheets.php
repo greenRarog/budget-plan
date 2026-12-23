@@ -51,16 +51,16 @@ final class RandomSheets
         $receipts = [];
         $total = 0;
         if ($type !== DocumentType::Revision) {
-            $amount = $random->getInt(1, 120) * self::STEP + ($random->getInt(0, 3) === 0 ? $random->getInt(1, 49_999) : 0);
+            $amount = $random->getInt(1, 600) * self::STEP + ($random->getInt(0, 3) === 0 ? $random->getInt(1, self::STEP - 1) : 0);
             $receipts[] = new Receipt('Работа', Money::ofKopecks($amount), Place::Bank, ReceiptKind::Income, false);
             $total += $amount;
             if ($random->getInt(0, 2) === 0) {
-                $cash = $random->getInt(1, 20) * self::STEP;
+                $cash = $random->getInt(1, 100) * self::STEP;
                 $receipts[] = new Receipt('Подработка', Money::ofKopecks($cash), Place::Cash);
                 $total += $cash;
             }
         } elseif ($random->getInt(0, 3) === 0) {
-            $amount = $random->getInt(1, 10) * self::STEP;
+            $amount = $random->getInt(1, 50) * self::STEP;
             $receipts[] = new Receipt('Сейф', Money::ofKopecks($amount), Place::Cash, ReceiptKind::StorageReturn);
             $total += $amount;
         }
@@ -97,11 +97,13 @@ final class RandomSheets
         if ($random->getInt(0, 3) === 0) {
             return new PlaceBalance(Money::zero(), Money::zero(), Day::of('2026-11-20'));
         }
-        $plan = $random->getInt(0, 40) * self::STEP;
-        // Точный остаток отличается от планового не больше чем на половину шага.
-        $delta = $random->getInt(0, 2) === 0 ? 0 : $random->getInt(-24_999, 24_999);
+        $plan = $random->getInt(0, 200) * self::STEP;
+        // Точный остаток отличается от планового меньше чем на половину шага.
+        $half = intdiv(self::STEP, 2) - 1;
+        $delta = $random->getInt(0, 2) === 0 ? 0 : $random->getInt(-$half, $half);
         if (!$withKopecks) {
-            $delta = intdiv($delta, 10_000) * 10_000;
+            // Наличные — без копеек, с точностью до десяти рублей.
+            $delta = intdiv($delta, 1_000) * 1_000;
         }
 
         return new PlaceBalance(Money::ofKopecks($plan), Money::ofKopecks(max(0, $plan + $delta)), Day::of('2026-11-20'));
@@ -120,7 +122,7 @@ final class RandomSheets
             return $random->getInt(0, 1) === 0 ? -$plan : -intdiv($plan, 2 * self::STEP) * self::STEP;
         }
 
-        return $random->getInt(1, 30) * self::STEP;
+        return $random->getInt(1, 150) * self::STEP;
     }
 
     private static function transfer(Randomizer $random, DocumentType $type, EnvelopeState $envelope, int $plus): int
@@ -160,7 +162,7 @@ final class RandomSheets
         }
         $entered = max(0, $balance->exact->kopecks + $random->getInt(-300_000, 100_000));
 
-        return Reconciliation::entered(Money::ofKopecks($withKopecks ? $entered : intdiv($entered, 10_000) * 10_000));
+        return Reconciliation::entered(Money::ofKopecks($withKopecks ? $entered : intdiv($entered, 1_000) * 1_000));
     }
 
     /** @return list<Withdrawal> */

@@ -17,8 +17,10 @@ use BudgetPlan\Core\Tree\TreeNode;
  */
 final class BudgetData
 {
-    public const int SCHEMA = 2;
+    public const int SCHEMA = 3;
     private const int REMEMBERED = 30;
+    /** Все номиналы до схемы 3, когда купюр 200 и 100 ₽ в подборе ещё не было. */
+    private const array ALL_NOTES_BEFORE_SCHEMA_3 = [5000, 2000, 1000, 500];
 
     /**
      * @param array{timezone: string, atmDenominations: list<int>} $settings
@@ -59,7 +61,7 @@ final class BudgetData
         }
 
         return new self(
-            $state['settings'],
+            self::upgradeSettings($state['settings'], $state['schema'] ?? 1),
             $tree,
             $state['mainEnvelopeId'] ?? null,
             array_fill_keys($state['used'] ?? [], true),
@@ -75,8 +77,31 @@ final class BudgetData
     {
         return [
             'schema' => self::SCHEMA,
-            'settings' => ['timezone' => $timezone, 'atmDenominations' => [5000, 2000, 1000, 500]],
+            'settings' => ['timezone' => $timezone, 'atmDenominations' => self::allNotes()],
         ];
+    }
+
+    /** @return list<int> все номиналы от крупных к мелким */
+    public static function allNotes(): array
+    {
+        return array_map(static fn (Denomination $note): int => $note->value, Denomination::descending());
+    }
+
+    /**
+     * Бюджет, созданный до появления купюр 200 и 100 ₽. Если банкомат в нём выдавал все прежние
+     * номиналы, он выдаёт и новые: «все» остаётся «все». Список, который владелец сократил сам,
+     * не меняется. В базу новое значение попадает при следующей записи бюджета.
+     *
+     * @param array{timezone: string, atmDenominations: list<int>} $settings
+     * @return array{timezone: string, atmDenominations: list<int>}
+     */
+    private static function upgradeSettings(array $settings, int $schema): array
+    {
+        if ($schema < 3 && $settings['atmDenominations'] === self::ALL_NOTES_BEFORE_SCHEMA_3) {
+            $settings['atmDenominations'] = self::allNotes();
+        }
+
+        return $settings;
     }
 
     /** @return array<string, mixed> */

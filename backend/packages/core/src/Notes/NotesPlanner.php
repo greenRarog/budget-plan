@@ -17,6 +17,8 @@ use BudgetPlan\Core\Sheet\ComputedDocument;
  * Имеющиеся купюры (вынутые из конвертов и пришедшие наличными) раскладываются
  * по конвертам, которым нужны наличные. Что не поместилось — вносится. Что осталось
  * добрать — снимается. Чистое снятие при этом равно рассчитанному по листу.
+ *
+ * Все суммы здесь — в шагах по 100 ₽, по самой мелкой купюре.
  */
 final class NotesPlanner
 {
@@ -141,14 +143,23 @@ final class NotesPlanner
     }
 
     /**
-     * Раскладывает имеющиеся купюры по конвертам так, чтобы поместилась наибольшая сумма.
+     * Раскладывает имеющиеся купюры по конвертам в два приёма.
      *
-     * Купюры 500, 1 000 и 2 000 ₽ делят друг друга нацело, поэтому для них достаточно
-     * раскладки от крупных к мелким. Купюра 5 000 ₽ не кратна 2 000 ₽, поэтому число
-     * пятитысячных в каждом конверте перебирается: шесть тысяч лучше закрыть тремя
-     * купюрами по 2 000, чем одной по 5 000 с остатком.
+     * Сначала купюры от 500 ₽: ими закрывается наибольшая возможная сумма. Купюры 500, 1 000
+     * и 2 000 ₽ делят друг друга нацело, поэтому для них достаточно раскладки от крупных
+     * к мелким. Купюра 5 000 ₽ не кратна 2 000 ₽, поэтому число пятитысячных в каждом конверте
+     * перебирается: шесть тысяч лучше закрыть тремя купюрами по 2 000, чем одной по 5 000
+     * с остатком.
      *
-     * @param array<string, int> $needs конверт => сколько нужно, в шагах по 500 ₽
+     * Затем купюры 200 и 100 ₽ — в то, чего конвертам ещё не хватает: сначала 200, потом 100.
+     *
+     * Крупные купюры идут первыми, даже если мелкими удалось бы закрыть на сотню больше:
+     * 500 ₽ не кратны 200 ₽, и после крупных купюр в конверте может остаться нечётное число
+     * сотен. Если сотенных купюр на такие остатки не хватило, раскладка уступает наилучшей
+     * не больше чем на 100 ₽ на каждый такой конверт. Когда купюр по 200 ₽ среди имеющихся
+     * нет или сотенных хватает, раскладка наилучшая.
+     *
+     * @param array<string, int> $needs конверт => сколько нужно, в шагах по 100 ₽
      * @return array<string, Notes> конверт => какие имеющиеся купюры в него положить
      */
     private static function place(Notes $pool, array $needs): array
@@ -159,8 +170,10 @@ final class NotesPlanner
         $have05 = $pool->count(Denomination::R500);
 
         $ids = array_map(strval(...), array_keys($needs));
-        $thousands = array_map(static fn (int $units): int => intdiv($units, 2), array_values($needs));
-        $halves = array_sum(array_map(static fn (int $units): int => $units % 2, array_values($needs)));
+        // Крупным купюрам доступна только часть суммы, кратная 500 ₽.
+        $large = array_map(static fn (int $units): int => intdiv($units, 5), array_values($needs));
+        $thousands = array_map(static fn (int $steps): int => intdiv($steps, 2), $large);
+        $halves = array_sum(array_map(static fn (int $steps): int => $steps % 2, $large));
 
         // $most2[k] — сколько купюр по 2 000 помещается, если пятитысячных разложено k.
         $most2 = [0 => 0];
@@ -207,22 +220,33 @@ final class NotesPlanner
             $left5 -= $fives[$index];
         }
 
+        $left200 = $pool->count(Denomination::R200);
+        $left100 = $pool->count(Denomination::R100);
+
         $placed = [];
         foreach ($ids as $index => $id) {
-            $units = $needs[$id];
             $slots = $thousands[$index] - 5 * $fives[$index];
             $twos = min($best2, intdiv($slots, 2));
             $best2 -= $twos;
             $ones = min($best1, $slots - 2 * $twos);
             $best1 -= $ones;
-            $halfNotes = min($best05, $units - 10 * $fives[$index] - 4 * $twos - 2 * $ones);
+            $halfNotes = min($best05, $large[$index] - 10 * $fives[$index] - 4 * $twos - 2 * $ones);
             $best05 -= $halfNotes;
+
+            // Мелкие купюры — в остаток после крупных.
+            $rest = $needs[$id] - 50 * $fives[$index] - 20 * $twos - 10 * $ones - 5 * $halfNotes;
+            $twoHundreds = min($left200, intdiv($rest, 2));
+            $left200 -= $twoHundreds;
+            $hundreds = min($left100, $rest - 2 * $twoHundreds);
+            $left100 -= $hundreds;
 
             $placed[$id] = Notes::of([
                 Denomination::R5000->value => $fives[$index],
                 Denomination::R2000->value => $twos,
                 Denomination::R1000->value => $ones,
                 Denomination::R500->value => $halfNotes,
+                Denomination::R200->value => $twoHundreds,
+                Denomination::R100->value => $hundreds,
             ]);
         }
 

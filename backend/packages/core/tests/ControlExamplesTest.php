@@ -56,29 +56,29 @@ final class ControlExamplesTest extends TestCase
     {
         $state = F::state([F::env('main', bank: 4_000), F::env('goal')]);
 
-        // Видимый баланс 53 800 включает зарплату 50 000: до неё было 3 800, в плане 4 000.
+        // Видимый баланс 53 860 включает зарплату 50 000: до неё было 3 860, в плане 3 900.
         $result = F::calc($state, DocumentType::Full, [F::bankIncome(50_000)], [
-            F::row('main', plus: 16_000, transfer: 16_000, bank: 53_800),
+            F::row('main', plus: 16_000, transfer: 16_000, bank: 53_860),
             F::row('goal', plus: 34_000, transfer: 34_000),
         ]);
 
         self::assertTrue($result->isValid());
         $main = $result->document->row('main');
-        self::assertEquals(F::rub(3_800), $main?->bank->startExact);
-        self::assertEquals(F::rub(4_000), $main?->bank->startPlan);
+        self::assertEquals(F::rub(3_860), $main?->bank->startExact);
+        self::assertEquals(F::rub(3_900), $main?->bank->startPlan);
         // Поступление учтено один раз.
         self::assertEquals(F::rub(50_000), $result->document->totals->income);
         self::assertEquals(F::rub(50_000), $result->document->totals->distributed);
 
-        // Округление не создаёт 200 ₽: вывести с основного счёта 4 000 нельзя, там 3 800.
+        // Округление не создаёт 40 ₽: вывести с основного счёта 3 900 нельзя, там 3 860.
         $drain = F::calc($state, DocumentType::Full, [F::bankIncome(50_000)], [
-            F::row('main', plus: -4_000, transfer: -4_000, bank: 53_800),
-            F::row('goal', plus: 54_000, transfer: 54_000),
+            F::row('main', plus: -3_900, transfer: -3_900, bank: 53_860),
+            F::row('goal', plus: 53_900, transfer: 53_900),
         ]);
         $violation = $drain->find(ViolationCode::ExactInsufficient);
         self::assertSame('main', $violation?->envelopeId);
         self::assertSame(Place::Bank, $violation?->place);
-        self::assertEquals(F::rub(3_800), $violation?->amount);
+        self::assertEquals(F::rub(3_860), $violation?->amount);
     }
 
     public function testC4ReuseOfCashInSheetTerms(): void
@@ -134,7 +134,7 @@ final class ControlExamplesTest extends TestCase
         $state = F::state([F::env('main', bank: 4_000), F::env('goal'), F::env('a')]);
 
         $result = F::calc($state, DocumentType::Full, [F::bankIncome(50_000)], [
-            F::row('main', plus: 16_000, transfer: 16_000, bank: 53_800),
+            F::row('main', plus: 16_000, transfer: 16_000, bank: 53_860),
             F::row('goal', plus: 24_000, transfer: 24_000),
             F::row('a', plus: 10_000),
         ]);
@@ -143,9 +143,9 @@ final class ControlExamplesTest extends TestCase
         $actions = $result->document->actions;
         self::assertEquals(F::rub(24_000), $actions->goalTransfers[0]->plan);
         self::assertEquals(F::rub(10_000), $actions->withdrawFromAtm());
-        // На счёте по плану 20 000, фактически 19 800.
-        self::assertEquals(F::rub(20_000), $actions->mainLeavePlan);
-        self::assertEquals(F::rub(19_800), $actions->mainLeaveExact);
+        // До дохода 3 860, в плане 3 900. На счёте по плану 19 900, фактически 19 860.
+        self::assertEquals(F::rub(19_900), $actions->mainLeavePlan);
+        self::assertEquals(F::rub(19_860), $actions->mainLeaveExact);
         self::assertTrue($actions->mainBalanceVerified);
     }
 
@@ -154,33 +154,33 @@ final class ControlExamplesTest extends TestCase
         $state = F::state([F::env('main', bank: 10_000), F::env('goalA'), F::env('goalB')]);
         $revision = static fn (int $release) => F::calc($state, DocumentType::Revision, [], [
             F::row('main', plus: $release, transfer: $release),
-            F::row('goalA', plus: -$release, transfer: -$release, bank: 300),
-            F::row('goalB', bank: 300),
+            F::row('goalA', plus: -$release, transfer: -$release, bank: 60),
+            F::row('goalB', bank: 60),
         ]);
 
-        // Две цели по 300 дают в плане 500 и 500.
+        // Две цели по 60 дают в плане 100 и 100.
         $none = $revision(0);
-        self::assertEquals(F::rub(500), $none->stateAfter?->envelope('goalA')?->bank->plan);
-        self::assertEquals(F::rub(300), $none->stateAfter?->envelope('goalA')?->bank->exact);
-        self::assertEquals(F::rub(500), $none->stateAfter?->envelope('goalB')?->bank->plan);
+        self::assertEquals(F::rub(100), $none->stateAfter?->envelope('goalA')?->bank->plan);
+        self::assertEquals(F::rub(60), $none->stateAfter?->envelope('goalA')?->bank->exact);
+        self::assertEquals(F::rub(100), $none->stateAfter?->envelope('goalB')?->bank->plan);
 
-        // Перевод 400 с цели отклоняется: доступно 300.
-        $partial = $revision(400);
+        // Перевод 80 с цели отклоняется: доступно 60.
+        $partial = $revision(80);
         $violation = $partial->find(ViolationCode::ExactInsufficient);
         self::assertSame('goalA', $violation?->envelopeId);
-        self::assertEquals(F::rub(300), $violation?->amount);
+        self::assertEquals(F::rub(60), $violation?->amount);
 
-        // Перевод всей цели списывает по плану 500 и показывает действие на 300.
-        $whole = $revision(500);
+        // Перевод всей цели списывает по плану 100 и показывает действие на 60.
+        $whole = $revision(100);
         self::assertTrue($whole->isValid());
         $transfer = $whole->document->actions->goalTransfers[0];
-        self::assertEquals(F::rub(-500), $transfer->plan);
-        self::assertEquals(F::rub(-300), $transfer->actual);
+        self::assertEquals(F::rub(-100), $transfer->plan);
+        self::assertEquals(F::rub(-60), $transfer->actual);
         $goal = $whole->stateAfter?->envelope('goalA');
         self::assertTrue($goal?->bank->isEmpty());
-        // Основной счёт получил по плану 500, на деле 300.
-        self::assertEquals(F::rub(10_500), $whole->stateAfter?->envelope('main')?->bank->plan);
-        self::assertEquals(F::rub(10_300), $whole->stateAfter?->envelope('main')?->bank->exact);
+        // Основной счёт получил по плану 100, на деле 60.
+        self::assertEquals(F::rub(10_100), $whole->stateAfter?->envelope('main')?->bank->plan);
+        self::assertEquals(F::rub(10_060), $whole->stateAfter?->envelope('main')?->bank->exact);
     }
 
     public function testC10SalaryPartlySpentBeforeTheSheet(): void
@@ -208,24 +208,33 @@ final class ControlExamplesTest extends TestCase
         self::assertSame('main', $uncovered->find(ViolationCode::PlanBelowZero)?->envelopeId);
     }
 
-    public function testC11IncomeNotAMultipleOf500(): void
+    public function testC11IncomeNotAMultipleOfStep(): void
     {
         $state = F::state([F::env('main'), F::env('goal'), F::env('a')]);
 
-        $result = F::calc($state, DocumentType::Full, [F::bankIncome(12_300)], [
-            F::row('main', plus: 300, transfer: 300, bank: 12_300),
+        $result = F::calc($state, DocumentType::Full, [F::bankIncome(12_350)], [
+            F::row('main', plus: 350, transfer: 350, bank: 12_350),
             F::row('goal', plus: 5_000, transfer: 5_000),
             F::row('a', plus: 7_000),
         ]);
         self::assertTrue($result->isValid());
         self::assertEquals(F::rub(7_000), $result->document->actions->withdrawFromAtm());
-        self::assertEquals(F::rub(300), $result->document->actions->mainLeavePlan);
+        self::assertEquals(F::rub(350), $result->document->actions->mainLeavePlan);
 
-        // Разложить наличными 7 300 нельзя.
-        $odd = F::calc($state, DocumentType::Full, [F::bankIncome(12_300)], [
-            F::row('main', bank: 12_300),
+        // Сумма, кратная 100 ₽, наличными раскладывается: прежний шаг 500 ₽ не действует.
+        $hundreds = F::calc($state, DocumentType::Full, [F::bankIncome(12_350)], [
+            F::row('main', plus: 50, transfer: 50, bank: 12_350),
             F::row('goal', plus: 5_000, transfer: 5_000),
             F::row('a', plus: 7_300),
+        ]);
+        self::assertTrue($hundreds->isValid());
+        self::assertEquals(F::rub(7_300), $hundreds->document->actions->withdrawFromAtm());
+
+        // Разложить наличными 7 350 нельзя.
+        $odd = F::calc($state, DocumentType::Full, [F::bankIncome(12_350)], [
+            F::row('main', bank: 12_350),
+            F::row('goal', plus: 5_000, transfer: 5_000),
+            F::row('a', plus: 7_350),
         ]);
         self::assertSame('a', $odd->find(ViolationCode::CashNotMultipleOfStep)?->envelopeId);
         self::assertTrue($odd->has(ViolationCode::AtmNotMultipleOfStep));

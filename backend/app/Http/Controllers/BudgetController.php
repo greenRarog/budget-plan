@@ -26,8 +26,8 @@ final class BudgetController extends Controller
         $data = $request->validate([
             'stateVersion' => ['required', 'integer', 'min:1'],
             'timezone' => ['required', 'string', 'timezone:all'],
-            'atmDenominations' => ['required', 'array', 'min:1', 'max:4'],
-            'atmDenominations.*' => ['integer', 'distinct', Rule::in([5000, 2000, 1000, 500])],
+            'atmDenominations' => ['required', 'array', 'min:1', 'max:' . count(BudgetData::allNotes())],
+            'atmDenominations.*' => ['integer', 'distinct', Rule::in(BudgetData::allNotes())],
         ]);
 
         return response()->json($vault->transaction($request->user(), function ($open) use ($data, $vault): array {

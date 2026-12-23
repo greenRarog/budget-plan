@@ -25,7 +25,7 @@ final class KeyRotationTest extends TestCase
     use BuildsBudget;
     use ThreeSheetBudget;
 
-    private const array MARKS = ['example.test', 'Продукты', 'Накопления', 'Отпуск', 'Сейф', '28200', '28 200'];
+    private const array MARKS = ['example.test', 'Продукты', 'Накопления', 'Отпуск', 'Сейф', '28040', '28 040'];
 
     protected function setUp(): void
     {

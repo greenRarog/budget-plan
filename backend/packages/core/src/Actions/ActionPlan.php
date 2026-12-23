@@ -11,7 +11,7 @@ final readonly class ActionPlan
     /**
      * @param list<Action> $actions шаги в порядке выполнения
      * @param bool $matchesSheet снятие минус внесение по купюрам равно рассчитанному по листу;
-     *                           расходится только при суммах не кратных 500 ₽
+     *                           расходится только при суммах не кратных 100 ₽
      */
     public function __construct(
         public NotesPlan $notes,

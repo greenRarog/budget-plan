@@ -130,7 +130,7 @@ test('конверты, начальные остатки и полная рас
   await page.keyboard.press('Enter');
   await expect(cell(page, 'Продукты', 'остаток в банке')).toBeFocused();
   // Копейки сохраняются рядом с округлённым остатком.
-  await page.keyboard.type('19 800,5');
+  await page.keyboard.type('19 960,5');
   const commit = page.getByRole('button', { name: 'Зафиксировать' });
   await page.keyboard.press('Control+Enter');
   await expect(commit).toBeFocused();
@@ -149,12 +149,12 @@ test('конверты, начальные остатки и полная рас
   const balances = page.getByRole('table', { name: 'Остатки по конвертам, ₽' });
   const products = balances.getByRole('row', { name: /^Продукты/ });
   await expect(products).toContainText('3 000');
-  await expect(products).toContainText('20 000 точно 19 800,50');
+  await expect(products).toContainText('20 000 точно 19 960,50');
   await expect(balances.getByRole('row', { name: /^Дом/ })).toContainText('1 000');
-  await expect(balances.getByRole('row', { name: /^Итого/ })).toContainText('24 000 точно 23 800,50');
+  await expect(balances.getByRole('row', { name: /^Итого/ })).toContainText('24 000 точно 23 960,50');
   // Сводка по видам конвертов на той же странице даёт тот же итог.
   const byType = page.getByRole('table', { name: 'Остатки по видам конвертов и местам хранения, ₽' });
-  await expect(byType.getByRole('row', { name: /^Итого/ })).toContainText('24 000 точно 23 800,50');
+  await expect(byType.getByRole('row', { name: /^Итого/ })).toContainText('24 000 точно 23 960,50');
 
   // Полная раскладка: 30 000 на карту и 5 000 наличными.
   await tabTo(page, page.getByRole('link', { name: 'Полная раскладка' }));
@@ -178,7 +178,7 @@ test('конверты, начальные остатки и полная рас
   await expect(cell(page, 'Продукты', 'остаток наличными')).toHaveValue('3\u00a0000');
   await expect(cell(page, 'Продукты', 'остаток в банке')).toHaveValue('20\u00a0000');
   await tabTo(page, cell(page, 'Продукты', 'остаток в банке'));
-  await page.keyboard.type('49800,5');
+  await page.keyboard.type('49960,5');
   await expect(page.getByText('было 20 000')).toBeVisible();
   await page.keyboard.press('Tab');
   await page.keyboard.type('20000');
@@ -188,15 +188,16 @@ test('конверты, начальные остатки и полная рас
   await page.keyboard.type('5000');
   await page.keyboard.press('Tab');
   await page.keyboard.type('5000');
+  // Суммы — в сотнях: шаг раскладки 100 ₽.
   await tabTo(page, cell(page, 'Ремонт', 'плюс'));
-  await page.keyboard.type('6000');
+  await page.keyboard.type('6300');
   await page.keyboard.press('Enter');
   await expect(cell(page, 'Резерв', 'плюс')).toBeFocused();
   await page.keyboard.type('3500');
 
-  // Недораспределено 500 ₽: это видно сразу, а зафиксировать нельзя.
-  await expect(page.getByText('осталось распределить 500 ₽')).toBeVisible();
-  await expect(page.getByText('Осталось распределить 500 ₽.')).toBeVisible();
+  // Недораспределено 200 ₽: это видно сразу, а зафиксировать нельзя.
+  await expect(page.getByText('осталось распределить 200 ₽')).toBeVisible();
+  await expect(page.getByText('Осталось распределить 200 ₽.')).toBeVisible();
   await page.keyboard.press('Control+Enter');
   await expect(commit).toBeFocused();
   await expect(commit).toHaveAttribute('aria-disabled', 'true');
@@ -209,15 +210,27 @@ test('конверты, начальные остатки и полная рас
 
   // Неверная запись суммы отмечается у поля.
   await tabTo(page, cell(page, 'Резерв', 'плюс'), 'Shift+Tab', 150);
-  await page.keyboard.type('4000,555');
+  await page.keyboard.type('3700,555');
   await expect(page.getByText('Не больше двух знаков после запятой.')).toBeVisible();
   await expect(cell(page, 'Резерв', 'плюс')).toHaveAttribute('aria-invalid', 'true');
+  // Наличные с полтинником купюрами не разложить: об этом сказано у строки.
   await page.keyboard.press('ControlOrMeta+a');
-  await page.keyboard.type('4000');
+  await page.keyboard.type('3750');
+  await expect(page.getByText('наличные должны быть кратны 100 ₽.')).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('3700');
+  await expect(page.getByText('наличные должны быть кратны 100 ₽.')).toHaveCount(0);
   await expect(page.getByText('осталось распределить 0 ₽')).toBeVisible();
-  await expect(page.getByText('Снять в банкомате 5 000 ₽')).toBeVisible();
+  // Пришедшая наличными купюра 5 000 идёт в «Ремонт», остальное банкомат выдаёт мелкими купюрами, включая 200 и 100 ₽.
+  await expect(page.getByText('Снять в банкомате 5 000 ₽ — купюры: 2 000 × 1, 1 000 × 2, 500 × 1, 200 × 2, 100 × 1')).toBeVisible();
   await expect(page.getByText('После фиксации лист № 1')).toBeVisible();
-  await expect(page.getByRole('row', { name: /^Ремонт/ })).toContainText('7 000');
+  await expect(page.getByRole('row', { name: /^Ремонт/ })).toContainText('7 300');
+  // В листе банкомат по умолчанию выдаёт все шесть номиналов: галочки лежат в свёрнутом блоке «Купюры».
+  const atmNotes = page.locator('details', { hasText: 'Банкомат выдаёт' }).locator('input[type="checkbox"]');
+  await expect(atmNotes).toHaveCount(6);
+  for (let index = 0; index < 6; index++) {
+    await expect(atmNotes.nth(index)).toBeChecked();
+  }
 
   // Примечание к строке: блок раскрывается клавишей Enter, пометка относится к своему конверту.
   await expect(page.getByLabel('Ремонт: примечание')).toBeHidden();
@@ -237,18 +250,18 @@ test('конверты, начальные остатки и полная рас
   const steps = page.getByRole('listitem');
   await expect(steps.filter({ hasText: 'Снять в банкомате 5 000 ₽' })).toHaveCount(1);
   await expect(steps.filter({ hasText: 'Перевести с основного счёта на счёт «Отпуск» 5 000 ₽' })).toHaveCount(1);
-  await expect(steps.filter({ hasText: 'Положить в конверт «Ремонт» 6 000 ₽' })).toHaveCount(1);
-  await expect(steps.filter({ hasText: 'Положить в конверт «Резерв» 4 000 ₽' })).toHaveCount(1);
+  await expect(steps.filter({ hasText: 'Положить в конверт «Ремонт» 6 300 ₽ — купюры: 5 000 × 1, 1 000 × 1, 200 × 1, 100 × 1 (из банкомата: 1 000 × 1, 200 × 1, 100 × 1)' })).toHaveCount(1);
+  await expect(steps.filter({ hasText: 'Положить в конверт «Резерв» 3 700 ₽ — купюры: 2 000 × 1, 1 000 × 1, 500 × 1, 200 × 1 (из банкомата: 2 000 × 1, 1 000 × 1, 500 × 1, 200 × 1)' })).toHaveCount(1);
   await expect(page.getByText('Внести наличные')).toHaveCount(0);
   await expect(page.getByText('Работа — 30 000 ₽, на карту')).toBeVisible();
   await expect(page.getByRole('row', { name: /^Ремонт/ })).toContainText('мастеру до пятницы');
   await expect(page.getByText('мастеру до пятницы')).toHaveCount(1);
   // Зарплата уже была на карте: остаток до неё совпал с учётом, расхождения нет, копейки сохранены.
   const main = page.getByRole('row', { name: /^Продукты/ });
-  await expect(main).toContainText('20 000 точно 19 800,50');
-  await expect(main).toContainText('40 000 точно 39 800,50');
+  await expect(main).toContainText('20 000 точно 19 960,50');
+  await expect(main).toContainText('40 000 точно 39 960,50');
   await expect(page.getByText('по учёту')).toHaveCount(0);
-  await expect(steps.filter({ hasText: 'На основном счёте должно остаться 40 000 ₽ (на деле 39 800,50 ₽)' })).toHaveCount(1);
+  await expect(steps.filter({ hasText: 'На основном счёте должно остаться 40 000 ₽ (на деле 39 960,50 ₽)' })).toHaveCount(1);
 
   // История: два листа, изменить можно только последний.
   await tabTo(page, page.getByRole('link', { name: 'Все листы' }));

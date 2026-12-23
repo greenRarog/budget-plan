@@ -229,7 +229,7 @@ final class InputReader
         $atm = $defaultAtm;
         if (isset($data['atmDenominations'])) {
             $atm = [];
-            foreach ($this->list($data['atmDenominations'], 'notes.atmDenominations', 4) as $value) {
+            foreach ($this->list($data['atmDenominations'], 'notes.atmDenominations', count(Denomination::cases())) as $value) {
                 $denomination = is_int($value) ? Denomination::tryFrom($value) : null;
                 if ($denomination === null || in_array($denomination, $atm, true)) {
                     $this->fail('notes.atmDenominations', 'invalid');

@@ -44,7 +44,7 @@ final class ReportsTest extends TestCase
      * 01.04 начальные остатки: счёт 10 000, еда 4 000 наличными, накопления 30 000 в банке, резерв 5 000 наличными.
      * 10.04 раскладка 65 000: счёту 20 000, еде 25 000, накоплениям 15 000, резерву 5 000;
      *       в сейф 1 000 из еды и 3 000 из резерва.
-     * 05.05 ревизия: на счёте 28 200,50, в еде 9 000; из сейфа вернулись 2 000 в еду, из еды 1 500 на поездку.
+     * 05.05 ревизия: на счёте 28 040,50, в еде 9 000; из сейфа вернулись 2 000 в еду, из еды 1 500 на поездку.
      */
     private static function ledger(): Ledger
     {
@@ -76,7 +76,7 @@ final class ReportsTest extends TestCase
             new RowInput(
                 'main',
                 Reconciliation::confirmed(),
-                Reconciliation::entered(Money::ofKopecks(2_820_050)),
+                Reconciliation::entered(Money::ofKopecks(2_804_050)),
                 Money::zero(),
                 Money::zero(),
             ),
@@ -209,8 +209,8 @@ final class ReportsTest extends TestCase
 
         // По плану: счёт 30 000 − 28 000 (округлено), еда 28 000 − 9 000. Итого 21 000.
         self::assertEquals(F::rub(21_000), $may->consumption);
-        // По точным: счёт 30 000 − 28 200,50, еда 19 000. Итого 20 799,50.
-        self::assertEquals(Money::ofKopecks(2_079_950), $may->consumptionExact);
+        // По точным: счёт 30 000 − 28 040,50, еда 19 000. Итого 20 959,50.
+        self::assertEquals(Money::ofKopecks(2_095_950), $may->consumptionExact);
         self::assertTrue($may->unaccountedInflow->isZero());
         self::assertTrue($may->unaccountedInflowExact->isZero());
         // Возврат из сейфа и изъятие на поездку в потребление не попали.
@@ -271,13 +271,13 @@ final class ReportsTest extends TestCase
         self::assertEquals(F::rub(110_000), $points[1]->total()->plan());
         self::assertEquals(F::rub(52_000), $points[1]->savedPlan());
 
-        // После ревизии на счёте по плану 28 000, фактически 28 200,50.
+        // После ревизии на счёте по плану 28 000, фактически 28 040,50.
         self::assertEquals(
-            new NodeTotals(F::rub(9_500), F::rub(9_500), F::rub(28_000), Money::ofKopecks(2_820_050)),
+            new NodeTotals(F::rub(9_500), F::rub(9_500), F::rub(28_000), Money::ofKopecks(2_804_050)),
             $points[2]->byType['current'],
         );
         self::assertEquals(F::rub(89_500), $points[2]->total()->plan());
-        self::assertEquals(Money::ofKopecks(8_970_050), $points[2]->total()->exact());
+        self::assertEquals(Money::ofKopecks(8_954_050), $points[2]->total()->exact());
         self::assertEquals(F::rub(52_000), $points[2]->savedPlan());
 
         // Последняя точка — это текущие остатки бюджета.

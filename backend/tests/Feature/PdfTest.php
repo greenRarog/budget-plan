@@ -139,8 +139,8 @@ final class PdfTest extends TestCase
             'Это последний лист: его ещё можно изменить',
             'Сейф — 2 000 ₽, наличными, возврат из хранения',
             self::SHEET_HEAD,
-            // Округлённая сумма не прячет точную: на счёте 28 200,50, по учёту было 30 000.
-            'Продукты основной 0 28 000 точно 28 200,50 по учёту 30 000 0 0 28 000 точно 28 200,50',
+            // Округлённая сумма не прячет точную: на счёте 28 040,50, по учёту было 30 000.
+            'Продукты основной 0 28 000 точно 28 040,50 по учёту 30 000 0 0 28 000 точно 28 040,50',
             'Цели',
             'Отпуск 0 0 0 0 0',
             'Накопления 0 45 000 0 0 45 000',
@@ -150,11 +150,11 @@ final class PdfTest extends TestCase
             'Поступило 2 000 ₽, из них возврат из хранения 2 000 ₽',
             'Разложено 2 000 ₽',
             'Сверено мест 10',
-            'Потрачено с прошлой сверки 21 000 ₽ (точно 20 799,50 ₽)',
+            'Потрачено с прошлой сверки 21 000 ₽ (точно 20 959,50 ₽)',
             'Изъято на хранение 0 ₽, на целевой расход 1 500 ₽',
             'Положить в конверт «Дом» 2 000 ₽ — купюры: 2 000 × 1',
             'Вынуть из конверта «Дом» 1 500 ₽ — Поездка (целевой расход)',
-            'На основном счёте должно остаться 28 000 ₽ (на деле 28 200,50 ₽)',
+            'На основном счёте должно остаться 28 000 ₽ (на деле 28 040,50 ₽)',
         ], $text);
     }
 
@@ -354,13 +354,13 @@ final class PdfTest extends TestCase
         $new = $this->text('/api/budget/documents/3/pdf', 'Лист № 3 от 05.05.2027');
         self::assertStringContainsString('Записан 15.06.2027 в 15:30', $new);
         self::assertStringContainsString('Дом 12 000 по учёту 28 000 0 2 000 14 000 12 500 0', $new);
-        self::assertStringContainsString('Потрачено с прошлой сверки 18 000 ₽ (точно 17 799,50 ₽)', $new);
+        self::assertStringContainsString('Потрачено с прошлой сверки 18 000 ₽ (точно 17 959,50 ₽)', $new);
         self::assertStringNotContainsString('9 500', $new);
         self::assertStringNotContainsString('21 000', $new);
 
         $may = $this->text('/api/budget/digest/pdf?kind=month&year=2027&index=5', 'Отчёт: Май 2027');
-        self::assertStringContainsString('10 апреля – 5 мая 2027 18 000 точно 17 799,50', $may);
-        self::assertStringContainsString('Стало на конец 92 500 ₽ точно 92 700,50 ₽', $may);
+        self::assertStringContainsString('10 апреля – 5 мая 2027 18 000 точно 17 959,50', $may);
+        self::assertStringContainsString('Стало на конец 92 500 ₽ точно 92 540,50 ₽', $may);
         self::assertStringNotContainsString('21 000', $may);
 
         // Удалённый лист не печатается, отчёт возвращается к двум листам.
@@ -430,8 +430,8 @@ final class PdfTest extends TestCase
             'Доход 0',
             'Возвраты из хранения, в доход не входят 2 000',
             'Дом текущие расходы 2 000',
-            '10 апреля – 5 мая 2027 21 000 точно 20 799,50',
-            'Итого 21 000 точно 20 799,50',
+            '10 апреля – 5 мая 2027 21 000 точно 20 959,50',
+            'Итого 21 000 точно 20 959,50',
             'Поездка целевой расход 1 500',
             'На хранение 0',
             'На целевые расходы 1 500',
@@ -440,7 +440,7 @@ final class PdfTest extends TestCase
             'Пришло +2 000 ₽',
             'Изъято −1 500 ₽',
             'Потрачено, оценка −21 000 ₽',
-            'Стало на конец 89 500 ₽ точно 89 700,50 ₽',
+            'Стало на конец 89 500 ₽ точно 89 540,50 ₽',
             '№ 3. Ревизия от 05.05.2027',
         ], $may);
         self::assertStringNotContainsString('Начальные остатки +', $may);
@@ -454,14 +454,14 @@ final class PdfTest extends TestCase
             'Дом текущие расходы 27 000',
             'Итого 67 000',
             '1 апреля – 10 апреля 2027 0',
-            '10 апреля – 5 мая 2027 21 000 точно 20 799,50',
+            '10 апреля – 5 мая 2027 21 000 точно 20 959,50',
             'Сейф на хранение 4 000',
             'Поездка целевой расход 1 500',
             'Начальные остатки +49 000 ₽',
             'Пришло +67 000 ₽',
             'Изъято −5 500 ₽',
             'Потрачено, оценка −21 000 ₽',
-            'Стало на конец 89 500 ₽ точно 89 700,50 ₽',
+            'Стало на конец 89 500 ₽ точно 89 540,50 ₽',
             '№ 1. Начальная ревизия от 01.04.2027',
             '№ 3. Ревизия от 05.05.2027',
         ];
@@ -703,7 +703,7 @@ final class PdfTest extends TestCase
 
                 $second = $this->browser('other')->text($url, $theirs);
                 self::assertStringContainsString($theirMark, $second);
-                foreach (['Продукты', 'Накопления', 'Резерв', 'Сейф', '28 200', '89 500', '49 000'] as $foreign) {
+                foreach (['Продукты', 'Накопления', 'Резерв', 'Сейф', '28 040', '89 500', '49 000'] as $foreign) {
                     self::assertStringNotContainsString($foreign, $second, $url);
                 }
             }
@@ -744,7 +744,7 @@ final class PdfTest extends TestCase
         self::assertSame([], glob(sys_get_temp_dir() . '/bp-pdf-*') ?: []);
         foreach (glob(storage_path('framework/views') . '/*.php') ?: [] as $compiled) {
             $code = (string) file_get_contents($compiled);
-            foreach (['Продукты', 'Накопления', 'Поездка', 'Сейф', '28 200', 'example.test'] as $secret) {
+            foreach (['Продукты', 'Накопления', 'Поездка', 'Сейф', '28 040', 'example.test'] as $secret) {
                 self::assertStringNotContainsString($secret, $code, $compiled);
             }
         }
@@ -857,7 +857,7 @@ final class PdfTest extends TestCase
             self::assertStringNotContainsString('%PDF', (string) $response->getContent());
         }
         $log = (string) file_get_contents($this->logFile());
-        foreach (['Продукты', 'Накопления', '28 200', '28200'] as $secret) {
+        foreach (['Продукты', 'Накопления', '28 040', '28040'] as $secret) {
             self::assertStringNotContainsString($secret, $log);
         }
         $this->restoreKeyService();

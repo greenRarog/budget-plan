@@ -50,12 +50,18 @@ test('регистрация, подтверждение, вход, настро
   await page.goto(await mailLink(request, email, /http:\/\/localhost:8080\/api\/email\/verify\/\S+/));
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('heading', { name: 'Документов пока нет' })).toBeVisible();
-  await expect(page.getByText('5 000, 2 000, 1 000, 500 ₽')).toBeVisible();
+  await expect(page.getByText('5 000, 2 000, 1 000, 500, 200, 100 ₽')).toBeVisible();
 
   // Настройки: снять галочку пробелом, сохранить клавишей Enter.
   await tabTo(page, page.getByRole('link', { name: 'Настройки' }));
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/settings');
+  // По умолчанию банкомат выдаёт все шесть номиналов, включая 200 и 100 ₽.
+  const atm = page.getByRole('group', { name: 'Купюры, которые выдаёт ваш банкомат' });
+  await expect(atm.getByRole('checkbox')).toHaveCount(6);
+  for (const name of ['5 000 ₽', '2 000 ₽', '1 000 ₽', '500 ₽', '200 ₽', '100 ₽']) {
+    await expect(atm.getByRole('checkbox', { name, exact: true })).toBeChecked();
+  }
   const note2000 = page.getByRole('checkbox', { name: '2 000 ₽' });
   await tabTo(page, note2000);
   await page.keyboard.press('Space');
@@ -68,6 +74,8 @@ test('регистрация, подтверждение, вход, настро
   await page.reload();
   await expect(page.getByRole('checkbox', { name: '2 000 ₽' })).not.toBeChecked();
   await expect(page.getByRole('checkbox', { name: '5 000 ₽' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: '200 ₽', exact: true })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: '100 ₽', exact: true })).toBeChecked();
 
   // Вторая вкладка с устаревшими данными не затирает изменение.
   const second = await context.newPage();
@@ -109,10 +117,10 @@ test('регистрация, подтверждение, вход, настро
   const otherContext = await browser.newContext();
   const other = await otherContext.newPage();
   await owner(other, request, 'other');
-  await expect(other.getByText('5 000, 2 000, 1 000, 500 ₽')).toBeVisible();
+  await expect(other.getByText('5 000, 2 000, 1 000, 500, 200, 100 ₽')).toBeVisible();
   await otherContext.close();
   await page.goto('/');
-  await expect(page.getByText('5 000, 500 ₽')).toBeVisible();
+  await expect(page.getByText('5 000, 500, 200, 100 ₽')).toBeVisible();
 
   // Выход с клавиатуры. Назад по истории данные не возвращает.
   await tabTo(page, page.getByRole('button', { name: 'Выйти' }));
@@ -120,7 +128,7 @@ test('регистрация, подтверждение, вход, настро
   await expect(page).toHaveURL(/\/login$/);
   await page.goBack();
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByText('5 000, 500 ₽')).toHaveCount(0);
+  await expect(page.getByText('5 000, 500, 200, 100 ₽')).toHaveCount(0);
 
   expect(seen.foreign, 'страница обращалась к посторонним адресам').toEqual([]);
   expect(seen.errors, 'ошибки на странице').toEqual([]);
@@ -161,7 +169,7 @@ test('восстановление и смена пароля: бюджет ос
   await login(page, email);
   await expect(page.getByRole('alert').filter({ hasText: 'Неверный email или пароль.' })).toBeVisible();
   await login(page, email, 'brand new password');
-  await expect(page.getByText('5 000, 1 000, 500 ₽')).toBeVisible();
+  await expect(page.getByText('5 000, 1 000, 500, 200, 100 ₽')).toBeVisible();
 
   // Смена пароля из настроек требует текущий пароль.
   await page.goto('/settings');

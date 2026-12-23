@@ -143,7 +143,7 @@ final class PrivacyTest extends TestCase
         // У второго аккаунта всё по-прежнему: настройки и версия по умолчанию.
         $this->browser('b')->getJson('/api/budget')->assertOk()
             ->assertJsonPath('stateVersion', 1)
-            ->assertJsonPath('settings', ['timezone' => 'Europe/Moscow', 'atmDenominations' => [5000, 2000, 1000, 500]]);
+            ->assertJsonPath('settings', ['timezone' => 'Europe/Moscow', 'atmDenominations' => [5000, 2000, 1000, 500, 200, 100]]);
         $this->browser('a')->getJson('/api/budget')->assertOk()
             ->assertJsonPath('stateVersion', 2)
             ->assertJsonPath('settings', ['timezone' => 'Asia/Vladivostok', 'atmDenominations' => [5000, 1000]]);
@@ -330,6 +330,38 @@ final class PrivacyTest extends TestCase
         $this->assertIntegrityViolation(fn () => $vault->open($b));
     }
 
+    public function testAtmNotesOfABudgetCreatedBeforeSmallNotesAreCarriedOver(): void
+    {
+        $user = $this->verified('owner@example.test');
+        $this->login('owner@example.test')->assertOk();
+        $vault = app(BudgetVault::class);
+        $stored = fn (int $schema, array $notes): array => ['schema' => $schema, 'settings' => ['timezone' => 'UTC', 'atmDenominations' => $notes]];
+        $shown = fn (): array => $this->getJson('/api/budget')->assertOk()->json('settings.atmDenominations');
+
+        // Бюджет записан до купюр 200 и 100 ₽, банкомат выдавал все прежние номиналы: «все» остаётся «всеми».
+        $vault->save($vault->open($user), $stored(2, [5000, 2000, 1000, 500]));
+        self::assertSame([5000, 2000, 1000, 500, 200, 100], $shown());
+        // Список, который владелец сократил сам, не меняется.
+        $vault->save($vault->open($user), $stored(2, [5000, 1000]));
+        self::assertSame([5000, 1000], $shown());
+        // Бюджет новой схемы: владелец сам убрал мелкие купюры, их не возвращают.
+        $vault->save($vault->open($user), $stored(3, [5000, 2000, 1000, 500]));
+        self::assertSame([5000, 2000, 1000, 500], $shown());
+
+        // После первой же записи бюджет хранится в новой схеме и с новым списком.
+        $vault->save($vault->open($user), $stored(2, [5000, 2000, 1000, 500]));
+        $version = $this->getJson('/api/budget')->json('stateVersion');
+        $this->putJson('/api/budget/tree', ['stateVersion' => $version, 'mainEnvelopeId' => null, 'nodes' => []])->assertOk();
+        $state = $vault->open($user)->state;
+        self::assertSame(3, $state['schema']);
+        self::assertSame([5000, 2000, 1000, 500, 200, 100], $state['settings']['atmDenominations']);
+
+        // Все шесть номиналов можно сохранить и в настройках, в любом порядке.
+        $this->putJson('/api/budget/settings', [
+            'stateVersion' => $version + 1, 'timezone' => 'UTC', 'atmDenominations' => [100, 500, 5000, 200, 2000, 1000],
+        ])->assertOk()->assertJsonPath('settings.atmDenominations', [5000, 2000, 1000, 500, 200, 100]);
+    }
+
     public function testSecondTabCannotOverwriteNewerState(): void
     {
         $this->verified('owner@example.test');
@@ -345,9 +377,15 @@ final class PrivacyTest extends TestCase
             ->assertStatus(422)
             ->assertJsonPath('errors.timezone.0', 'Выберите часовой пояс из списка.')
             ->assertJsonPath('errors.atmDenominations.0', 'Заполните поле «Купюры банкомата».');
-        $this->putJson('/api/budget/settings', ['stateVersion' => 2, 'timezone' => 'UTC', 'atmDenominations' => [5000, 200]])
-            ->assertStatus(422);
+        // Купюры 50 ₽ в подборе нет, повторы и лишние значения отклоняются.
+        foreach ([[5000, 50], [200, 200], [5000, 2000, 1000, 500, 200, 100, 10]] as $rejected) {
+            $this->putJson('/api/budget/settings', ['stateVersion' => 2, 'timezone' => 'UTC', 'atmDenominations' => $rejected])
+                ->assertStatus(422);
+        }
         $this->getJson('/api/budget')->assertOk()->assertJsonPath('stateVersion', 2);
+        // Купюры 200 и 100 ₽ выбрать можно; сервер хранит список от крупных к мелким.
+        $this->putJson('/api/budget/settings', ['stateVersion' => 2, 'timezone' => 'Asia/Omsk', 'atmDenominations' => [100, 5000, 200]])
+            ->assertOk()->assertJsonPath('settings.atmDenominations', [5000, 200, 100]);
         self::assertSame('', (string) file_get_contents($this->logFile()));
 
         // Та же гонка на уровне хранилища: два чтения одной версии, сохраняется только первое.
@@ -360,7 +398,8 @@ final class PrivacyTest extends TestCase
             $vault->save($two, $two->state);
             self::fail('Устаревшее состояние сохранилось');
         } catch (StateConflict) {
-            self::assertSame(3, Budget::query()->sole()->state_version);
+            // Версия 3 — после сохранения купюр выше, версия 4 — после первой из двух записей.
+            self::assertSame(4, Budget::query()->sole()->state_version);
         }
     }
 
