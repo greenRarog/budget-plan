@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+         failOnWarning="true"
+         failOnRisky="true"
+>
+    <testsuites>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <!-- Тесты идут на отдельной базе и на настоящем сервисе ключей: упрощённой схемы ключей нет. -->
+        <env name="APP_ENV" value="testing" force="true"/>
+        <env name="APP_KEY" value="base64:dGVzdC1vbmx5LWtleS10ZXN0LW9ubHkta2V5LTAxMjM=" force="true"/>
+        <env name="APP_DEBUG" value="false" force="true"/>
+        <env name="BCRYPT_ROUNDS" value="4" force="true"/>
+        <env name="CACHE_STORE" value="array" force="true"/>
+        <env name="DB_DATABASE" value="budget_test" force="true"/>
+        <env name="MAIL_MAILER" value="array" force="true"/>
+        <env name="QUEUE_CONNECTION" value="sync" force="true"/>
+        <env name="SESSION_DRIVER" value="database" force="true"/>
+        <env name="LOG_CHANNEL" value="single" force="true"/>
+        <env name="LOG_LEVEL" value="debug" force="true"/>
+        <env name="DELETION_LEDGER" value="/tmp/budget-plan-test-deletions.jsonl" force="true"/>
+        <env name="APP_MAINTENANCE_DRIVER" value="cache" force="true"/>
+        <env name="APP_MAINTENANCE_STORE" value="array" force="true"/>
+    </php>
+</phpunit>

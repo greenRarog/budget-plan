@@ -1,0 +1,161 @@
+# Локальный запуск на вымышленных данных. Все пароли здесь локальные и не являются секретами:
+# сервисы доступны только с этой машины. В рабочем окружении значения другие.
+name: budget-plan
+
+services:
+  # Тесты расчётного ядра: без сети, базы и ключей.
+  core:
+    build: ./docker/php-cli
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    volumes:
+      - ./backend/packages/core:/app/backend/packages/core
+      - ./spec:/app/spec:ro
+    environment:
+      COMPOSER_ROOT_VERSION: "0.2.0"
+    command: ["composer", "test"]
+    profiles: ["tools"]
+
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: budget
+      POSTGRES_USER: budget
+      POSTGRES_PASSWORD: local-only-password
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U budget -d budget"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Сервис ключей. Ключи бюджетов хранятся только здесь, в базе их нет.
+  keys-seal:
+    image: openbao/openbao:2.7.4
+    user: root
+    entrypoint: ["/bin/sh", "/seal.sh"]
+    volumes:
+      - ./docker/openbao/seal.sh:/seal.sh:ro
+      - keys-seal:/openbao/seal
+      - keys-data:/openbao/file
+
+  keys:
+    image: openbao/openbao:2.7.4
+    command: ["server"]
+    environment:
+      SKIP_SETCAP: "true"
+    volumes:
+      - ./docker/openbao/config.hcl:/openbao/config/config.hcl:ro
+      - keys-seal:/openbao/seal:ro
+      - keys-data:/openbao/file
+    depends_on:
+      keys-seal:
+        condition: service_completed_successfully
+
+  keys-init:
+    image: openbao/openbao:2.7.4
+    user: root
+    entrypoint: ["/bin/sh", "/init.sh"]
+    environment:
+      # Токен приложения читает только пользователь, от которого работает сервер бюджета.
+      APP_UID: "${HOST_UID:-1000}"
+      APP_GID: "${HOST_GID:-1000}"
+    volumes:
+      - ./docker/openbao/init.sh:/init.sh:ro
+      - ./docker/openbao/policy.hcl:/config/policy.hcl:ro
+      - keys-bootstrap:/bootstrap
+      - keys-app-token:/app-token
+    depends_on:
+      keys:
+        condition: service_started
+
+  # Почтовая заглушка: письма никуда не уходят, их видно на http://localhost:8025
+  mail:
+    image: axllent/mailpit:v1.35
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  api:
+    build:
+      context: ./docker/api
+      args:
+        HOST_UID: "${HOST_UID:-1000}"
+        HOST_GID: "${HOST_GID:-1000}"
+    environment:
+      COMPOSER_ROOT_VERSION: "0.2.0"
+    volumes:
+      - ./backend:/app/backend
+      - ./spec:/app/spec:ro
+      - keys-app-token:/run/keys:ro
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      db:
+        condition: service_healthy
+      keys-init:
+        condition: service_completed_successfully
+      mail:
+        condition: service_started
+
+  # Расписание Laravel: раз в минуту schedule:run. Сейчас в нём одна задача — раз в сутки убрать
+  # аккаунты, которые не подтвердили адрес за 7 дней. Между запусками процесс PHP не висит в памяти.
+  scheduler:
+    build:
+      context: ./docker/api
+      args:
+        HOST_UID: "${HOST_UID:-1000}"
+        HOST_GID: "${HOST_GID:-1000}"
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      COMPOSER_ROOT_VERSION: "0.2.0"
+    volumes:
+      - ./backend:/app/backend
+      - ./spec:/app/spec:ro
+      - keys-app-token:/run/keys:ro
+    command: ["sh", "-c", "trap exit TERM INT; while true; do php artisan schedule:run >/dev/null 2>&1; sleep 60 & wait $$!; done"]
+    stop_grace_period: 5s
+    depends_on:
+      db:
+        condition: service_healthy
+      keys-init:
+        condition: service_completed_successfully
+
+  # Интерфейс. Финансовые данные через него не проходят: браузер обращается к api напрямую.
+  web:
+    build: ./docker/web
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8080
+      # Куда ведёт ссылка «Исходный код» внизу страниц. Пусто — основной репозиторий проекта.
+      NEXT_PUBLIC_SOURCE_URL: "${SOURCE_URL:-}"
+    volumes:
+      - ./frontend:/app/frontend
+      - ./spec:/app/spec:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    command: ["sh", "-c", "npm run build && npm run start"]
+    depends_on:
+      api:
+        condition: service_started
+
+  # Проверка интерфейса в настоящем браузере с клавиатуры. Запуск: docker compose run --rm e2e
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.66.1-noble
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    network_mode: host
+    working_dir: /app/frontend
+    environment:
+      HOME: /tmp
+      CI: "1"
+    volumes:
+      - ./frontend:/app/frontend
+    command: ["npx", "playwright", "test"]
+    profiles: ["tools"]
+
+volumes:
+  db-data:
+  keys-data:
+  keys-seal:
+  keys-bootstrap:
+  keys-app-token:

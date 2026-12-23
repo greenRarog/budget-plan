@@ -1,0 +1,22 @@
+# Отдельная копия стенда для проверки смены ключей и восстановления из копии.
+# Свои тома, свои порты и свой журнал удалений: основной стенд не затрагивается.
+# Используется только скриптом scripts/restore_check.py.
+services:
+  api:
+    image: budget-plan-api
+    ports: !override
+      - "127.0.0.1:18080:80"
+    environment:
+      DELETION_LEDGER: /var/lib/budget-plan/deletions.jsonl
+      # Признак «приём запросов остановлен» хранится в базе этой копии, а не в общем каталоге проекта.
+      APP_MAINTENANCE_DRIVER: cache
+      APP_MAINTENANCE_STORE: database
+    volumes:
+      # Журнал удалений лежит отдельно от базы и переживает её восстановление.
+      - ledger:/var/lib/budget-plan
+  mail:
+    ports: !override
+      - "127.0.0.1:18025:8025"
+
+volumes:
+  ledger:

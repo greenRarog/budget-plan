@@ -1,0 +1,928 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --text: #1c1c1a;
+  --muted: #5d5d57;
+  --line: #d9d6cc;
+  --accent: #1f5f4a;
+  --accent-text: #ffffff;
+  --danger: #a3271c;
+  --danger-bg: #fbeae8;
+  --ok-bg: #e6f2ec;
+  --info-bg: #eef0f4;
+  --focus: #1a5fd0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161715;
+    --surface: #20221f;
+    --text: #ecebe6;
+    --muted: #a5a59c;
+    --line: #3a3d38;
+    --accent: #6fc3a4;
+    --accent-text: #10211b;
+    --danger: #ff9d93;
+    --danger-bg: #3a1f1c;
+    --ok-bg: #1d3329;
+    --info-bg: #272a30;
+    --focus: #8ab4ff;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+h1 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  margin: 0 0 1rem;
+}
+
+h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.75rem;
+}
+
+p {
+  margin: 0 0 0.75rem;
+}
+
+.page {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.page-narrow {
+  max-width: 26rem;
+  margin: 0 auto;
+  padding: 3rem 1rem;
+}
+
+.brand {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  margin-bottom: 1.5rem;
+  color: var(--muted);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  /* Разделы стоят в одну строку, пока помещаются; адрес и выход при нехватке места уходят на вторую. */
+  flex: 1 1 auto;
+}
+
+.topbar nav a[aria-current='page'] {
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.topbar .session {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.topbar .who {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.field {
+  margin-bottom: 1rem;
+}
+
+.field label,
+.legend {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.6rem 0.7rem;
+}
+
+.field input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 0.25rem 0 0;
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 0.9rem;
+  margin: 0.25rem 0 0;
+}
+
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0 0 1rem;
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+
+.checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 400;
+}
+
+.checks input {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+button.secondary {
+  background: transparent;
+  color: var(--accent);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.notice {
+  border-radius: 8px;
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 1rem;
+  background: var(--info-bg);
+}
+
+.notice.ok {
+  background: var(--ok-bg);
+}
+
+.notice.error {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.links {
+  margin-top: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  font-size: 0.95rem;
+}
+
+dl.facts {
+  display: grid;
+  grid-template-columns: fit-content(60%) 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0;
+}
+
+dl.facts dt {
+  color: var(--muted);
+}
+
+dl.facts dd {
+  margin: 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* Листы, остатки и конверты */
+
+.page.wide {
+  max-width: 78rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table.grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+table.grid th,
+table.grid td {
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+
+table.grid thead th {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--muted);
+  vertical-align: bottom;
+}
+
+table.grid .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+table.grid .center {
+  text-align: center;
+}
+
+table.grid .nowrap {
+  white-space: nowrap;
+}
+
+table.grid tr.group th {
+  font-weight: 600;
+  background: var(--info-bg);
+}
+
+table.grid tfoot th,
+table.grid tfoot td {
+  font-weight: 600;
+  border-bottom: 0;
+  border-top: 2px solid var(--line);
+}
+
+small.exact,
+small.cell-note {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+small.cell-note {
+  display: block;
+}
+
+small.cell-note.error {
+  color: var(--danger);
+  white-space: normal;
+}
+
+small.tag {
+  color: var(--accent);
+  font-size: 0.8rem;
+}
+
+.cell-input,
+.line input,
+.line select,
+.inline-fields input,
+table.grid select {
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.3rem 0.45rem;
+}
+
+.cell-input {
+  width: 7.5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell-input.text {
+  width: 100%;
+  min-width: 12rem;
+  text-align: left;
+}
+
+.cell-input.count {
+  width: 3.2rem;
+}
+
+.cell-input[aria-invalid='true'],
+.line input[aria-invalid='true'],
+.inline-fields input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.stale {
+  opacity: 0.45;
+}
+
+.sheet-status {
+  position: sticky;
+  bottom: 0;
+  margin: 0.75rem 0 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--info-bg);
+  border-radius: 8px;
+}
+
+.line,
+.inline-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.line .field,
+.inline-fields .field {
+  margin-bottom: 0;
+}
+
+.line .field input,
+.line .field select,
+.inline-fields .field input {
+  width: 100%;
+}
+
+.line .field.grow,
+.inline-fields .field.grow {
+  flex: 1 1 12rem;
+}
+
+.line input.money {
+  width: 9rem;
+  text-align: right;
+}
+
+.line .check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding-bottom: 0.35rem;
+}
+
+.line .check input {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+button.small {
+  padding: 0.3rem 0.6rem;
+  font-weight: 400;
+}
+
+button.link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  font-weight: 400;
+}
+
+button.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--surface);
+}
+
+button[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.actions.spaced {
+  margin-top: 1rem;
+}
+
+.links.first {
+  margin-top: 0;
+}
+
+.hint.above {
+  margin: 0 0 0.75rem;
+}
+
+h3 {
+  font-size: 1rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.card > h3:first-child {
+  margin-top: 0;
+}
+
+ol.steps {
+  margin: 0 0 0.75rem;
+  padding-left: 1.4rem;
+}
+
+ol.steps li {
+  margin-bottom: 0.3rem;
+}
+
+ul.problems,
+ul.remarks,
+ul.plain {
+  margin: 0 0 0.75rem;
+  padding-left: 1.2rem;
+}
+
+ul.problems,
+p.problem {
+  color: var(--danger);
+}
+
+ul.remarks {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+details.card > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+details.card[open] > summary {
+  margin-bottom: 0.75rem;
+}
+
+fieldset.notes-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  align-items: center;
+}
+
+fieldset.notes-row legend {
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+dl.facts + h3 {
+  margin-top: 1rem;
+}
+
+.card > .scroll + dl.facts {
+  margin-top: 1rem;
+}
+
+.field.main-envelope {
+  max-width: 26rem;
+  margin-top: 1.25rem;
+}
+
+/* Отчёты и сводка */
+
+:root {
+  /* Цвет столбцов и полосок: один ряд — один цвет. Проверен на светлой и тёмной поверхности. */
+  --chart: #257de0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --chart: #338ced;
+  }
+}
+
+nav.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin-bottom: 1rem;
+}
+
+nav.tabs a {
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  text-decoration: none;
+  background: var(--surface);
+}
+
+nav.tabs a[aria-current='page'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.period {
+  margin-bottom: 1rem;
+}
+
+.period h2 {
+  margin: 0;
+}
+
+.period p {
+  margin: 0.1rem 0 0;
+}
+
+dl.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+dl.tiles .tile {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.7rem 0.9rem;
+}
+
+dl.tiles dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+dl.tiles dd {
+  margin: 0.15rem 0 0;
+  font-size: 1.45rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+dl.tiles dd.note,
+dl.tiles dd.unknown {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+dl.tiles dd.unknown {
+  font-size: 1.1rem;
+}
+
+td.meter-cell {
+  width: 30%;
+  min-width: 6rem;
+  vertical-align: middle;
+}
+
+.meter {
+  display: block;
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--info-bg);
+}
+
+th > .meter {
+  margin-top: 0.3rem;
+  max-width: 14rem;
+}
+
+.meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--chart);
+}
+
+figure.chart {
+  margin: 0;
+}
+
+.chart .plot {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0 0.6rem;
+  height: 13rem;
+  /* Место над полем графика для подписи последнего столбца и подсказки. */
+  padding-top: 3.2rem;
+}
+
+.chart .axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: calc(100% - 1.5rem);
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.chart .axis span:first-child {
+  transform: translateY(-50%);
+}
+
+.chart .axis span:last-child {
+  transform: translateY(50%);
+}
+
+.chart .columns {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  /* Подпись последнего столбца уходит вправо от него. */
+  padding-right: 3.5rem;
+  /* Сетка: верх шкалы, половина и основание. */
+  background:
+    linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 calc((100% - 1.5rem) / 2) / 100% 1px no-repeat,
+    linear-gradient(var(--muted), var(--muted)) 0 calc(100% - 1.5rem) / 100% 1px no-repeat;
+}
+
+.chart .slot {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.chart .column {
+  flex: 1 1 auto;
+  align-self: stretch;
+  display: flex;
+  justify-content: center;
+}
+
+.chart .stack {
+  width: min(24px, 60%);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+
+.chart .bar {
+  flex: none;
+  display: block;
+  width: 100%;
+  min-height: 1px;
+  border-radius: 4px 4px 0 0;
+  background: var(--chart);
+}
+
+.chart .cap {
+  flex: none;
+  margin-bottom: 0.15rem;
+  white-space: nowrap;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.chart .tick {
+  flex: none;
+  height: 1.5rem;
+  padding-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.chart .tip {
+  flex: none;
+  display: none;
+  align-self: center;
+  margin-bottom: 0.3rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+  font-size: 0.85rem;
+  font-weight: 400;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.chart .slot:first-child .tip {
+  align-self: flex-start;
+}
+
+.chart .slot:last-child .tip {
+  align-self: flex-end;
+}
+
+.chart .slot:hover .tip {
+  display: block;
+}
+
+/* Подпись и подсказка не показываются вместе: в подсказке то же число. */
+.chart .slot:hover .cap {
+  display: none;
+}
+
+.chart .slot:hover .bar {
+  filter: brightness(1.15);
+}
+
+.chart details {
+  margin-top: 0.75rem;
+}
+
+.chart details summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.chart details[open] summary {
+  margin-bottom: 0.5rem;
+}
+
+@media (forced-colors: active) {
+  .meter > span,
+  .chart .bar {
+    background: CanvasText;
+  }
+}
+
+/* Кнопка «Скачать PDF» с сообщением рядом. */
+.pdf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  margin: 0.75rem 0 1rem;
+}
+
+.pdf .notice {
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+button[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/*
+ * Печать страницы из браузера (Ctrl+P): чёрным по белому, без меню и кнопок,
+ * таблицы целиком, шапка таблицы на каждом листе. Основной способ печати — PDF с сервера.
+ */
+@page {
+  margin: 14mm 12mm;
+}
+
+.site-footer {
+  margin: 2rem 0 1.5rem;
+  padding: 0 1rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --text: #000000;
+    --muted: #333333;
+    --line: #777777;
+    --accent: #000000;
+    --accent-text: #ffffff;
+    --danger: #000000;
+    --danger-bg: #ffffff;
+    --ok-bg: #ffffff;
+    --info-bg: #ffffff;
+    --chart: #555555;
+  }
+
+  html {
+    font-size: 11pt;
+  }
+
+  .topbar,
+  nav,
+  .links,
+  .actions,
+  .no-print,
+  button,
+  .notice.ok {
+    display: none !important;
+  }
+
+  main,
+  .page {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .card {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    margin: 0 0 1rem;
+    background: none;
+  }
+
+  .scroll {
+    overflow: visible;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr,
+  .tile,
+  dl.facts > div {
+    break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+/* Сообщение об ошибке у отметки занимает свою строку. */
+.field.checks .field-error {
+  flex-basis: 100%;
+  margin: 0;
+}

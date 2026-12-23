@@ -1,0 +1,584 @@
+{
+  "description": "\u041e\u0431\u0449\u0430\u044f \u0442\u0430\u0431\u043b\u0438\u0446\u0430 \u0442\u0435\u043a\u0441\u0442\u043e\u0432 \u0434\u043b\u044f \u044d\u043a\u0440\u0430\u043d\u0430 (TypeScript) \u0438 PDF (PHP): \u0437\u0430\u043f\u0438\u0441\u044c \u0441\u0443\u043c\u043c, \u0434\u0430\u0442, \u043f\u0435\u0440\u0438\u043e\u0434\u043e\u0432, \u043a\u0443\u043f\u044e\u0440 \u0438 \u0448\u0430\u0433\u043e\u0432 \u0441\u043f\u0438\u0441\u043a\u0430 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0439. \u041e\u0431\u0435 \u0441\u0442\u043e\u0440\u043e\u043d\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u044f\u044e\u0442\u0441\u044f \u043f\u043e \u043d\u0435\u0439, \u043f\u043e\u044d\u0442\u043e\u043c\u0443 \u0442\u0435\u043a\u0441\u0442 \u0432 PDF \u0441\u043e\u0432\u043f\u0430\u0434\u0430\u0435\u0442 \u0441 \u044d\u043a\u0440\u0430\u043d\u043e\u043c. \u0412\u0441\u0435 \u0437\u043d\u0430\u0447\u0435\u043d\u0438\u044f \u0432\u044b\u043c\u044b\u0448\u043b\u0435\u043d\u044b. \u041f\u0440\u043e\u0431\u0435\u043b \u0432\u043d\u0443\u0442\u0440\u0438 \u0441\u0443\u043c\u043c \u0438 \u043f\u0435\u0440\u0435\u0434 \u0437\u043d\u0430\u043a\u043e\u043c \u0440\u0443\u0431\u043b\u044f \u2014 \u043d\u0435\u0440\u0430\u0437\u0440\u044b\u0432\u043d\u044b\u0439.",
+  "money": [
+    {
+      "kopecks": 0,
+      "text": "0",
+      "rubles": "0\u00a0\u20bd",
+      "signed": "0\u00a0\u20bd"
+    },
+    {
+      "kopecks": 5,
+      "text": "0,05",
+      "rubles": "0,05\u00a0\u20bd",
+      "signed": "+0,05\u00a0\u20bd"
+    },
+    {
+      "kopecks": 50,
+      "text": "0,50",
+      "rubles": "0,50\u00a0\u20bd",
+      "signed": "+0,50\u00a0\u20bd"
+    },
+    {
+      "kopecks": 100,
+      "text": "1",
+      "rubles": "1\u00a0\u20bd",
+      "signed": "+1\u00a0\u20bd"
+    },
+    {
+      "kopecks": 99900,
+      "text": "999",
+      "rubles": "999\u00a0\u20bd",
+      "signed": "+999\u00a0\u20bd"
+    },
+    {
+      "kopecks": 100000,
+      "text": "1\u00a0000",
+      "rubles": "1\u00a0000\u00a0\u20bd",
+      "signed": "+1\u00a0000\u00a0\u20bd"
+    },
+    {
+      "kopecks": 5200000,
+      "text": "52\u00a0000",
+      "rubles": "52\u00a0000\u00a0\u20bd",
+      "signed": "+52\u00a0000\u00a0\u20bd"
+    },
+    {
+      "kopecks": 2820050,
+      "text": "28\u00a0200,50",
+      "rubles": "28\u00a0200,50\u00a0\u20bd",
+      "signed": "+28\u00a0200,50\u00a0\u20bd"
+    },
+    {
+      "kopecks": 2819999,
+      "text": "28\u00a0199,99",
+      "rubles": "28\u00a0199,99\u00a0\u20bd",
+      "signed": "+28\u00a0199,99\u00a0\u20bd"
+    },
+    {
+      "kopecks": -50,
+      "text": "\u22120,50",
+      "rubles": "\u22120,50\u00a0\u20bd",
+      "signed": "\u22120,50\u00a0\u20bd"
+    },
+    {
+      "kopecks": -400000,
+      "text": "\u22124\u00a0000",
+      "rubles": "\u22124\u00a0000\u00a0\u20bd",
+      "signed": "\u22124\u00a0000\u00a0\u20bd"
+    },
+    {
+      "kopecks": -2820050,
+      "text": "\u221228\u00a0200,50",
+      "rubles": "\u221228\u00a0200,50\u00a0\u20bd",
+      "signed": "\u221228\u00a0200,50\u00a0\u20bd"
+    },
+    {
+      "kopecks": 99999999999,
+      "text": "999\u00a0999\u00a0999,99",
+      "rubles": "999\u00a0999\u00a0999,99\u00a0\u20bd",
+      "signed": "+999\u00a0999\u00a0999,99\u00a0\u20bd"
+    },
+    {
+      "kopecks": 123456789012,
+      "text": "1\u00a0234\u00a0567\u00a0890,12",
+      "rubles": "1\u00a0234\u00a0567\u00a0890,12\u00a0\u20bd",
+      "signed": "+1\u00a0234\u00a0567\u00a0890,12\u00a0\u20bd"
+    },
+    {
+      "kopecks": 1000000000000,
+      "text": "10\u00a0000\u00a0000\u00a0000",
+      "rubles": "10\u00a0000\u00a0000\u00a0000\u00a0\u20bd",
+      "signed": "+10\u00a0000\u00a0000\u00a0000\u00a0\u20bd"
+    }
+  ],
+  "amounts": [
+    {
+      "plan": 2800000,
+      "exact": 2820050,
+      "text": "28\u00a0000 \u0442\u043e\u0447\u043d\u043e 28\u00a0200,50"
+    },
+    {
+      "plan": 2800000,
+      "exact": 2800000,
+      "text": "28\u00a0000"
+    },
+    {
+      "plan": 0,
+      "exact": 50,
+      "text": "0 \u0442\u043e\u0447\u043d\u043e 0,50"
+    },
+    {
+      "plan": 950000,
+      "exact": null,
+      "text": "9\u00a0500"
+    }
+  ],
+  "dates": [
+    {
+      "iso": "2026-11-05",
+      "text": "05.11.2026",
+      "day": "5 \u043d\u043e\u044f\u0431\u0440\u044f",
+      "dayWithYear": "5 \u043d\u043e\u044f\u0431\u0440\u044f 2026"
+    },
+    {
+      "iso": "2027-01-31",
+      "text": "31.01.2027",
+      "day": "31 \u044f\u043d\u0432\u0430\u0440\u044f",
+      "dayWithYear": "31 \u044f\u043d\u0432\u0430\u0440\u044f 2027"
+    },
+    {
+      "iso": "2028-02-29",
+      "text": "29.02.2028",
+      "day": "29 \u0444\u0435\u0432\u0440\u0430\u043b\u044f",
+      "dayWithYear": "29 \u0444\u0435\u0432\u0440\u0430\u043b\u044f 2028"
+    },
+    {
+      "iso": "2026-03-01",
+      "text": "01.03.2026",
+      "day": "1 \u043c\u0430\u0440\u0442\u0430",
+      "dayWithYear": "1 \u043c\u0430\u0440\u0442\u0430 2026"
+    },
+    {
+      "iso": "2026-05-09",
+      "text": "09.05.2026",
+      "day": "9 \u043c\u0430\u044f",
+      "dayWithYear": "9 \u043c\u0430\u044f 2026"
+    },
+    {
+      "iso": "2026-08-20",
+      "text": "20.08.2026",
+      "day": "20 \u0430\u0432\u0433\u0443\u0441\u0442\u0430",
+      "dayWithYear": "20 \u0430\u0432\u0433\u0443\u0441\u0442\u0430 2026"
+    }
+  ],
+  "stretches": [
+    {
+      "from": "2026-10-10",
+      "to": "2026-11-05",
+      "text": "10 \u043e\u043a\u0442\u044f\u0431\u0440\u044f\u00a0\u2013\u00a05 \u043d\u043e\u044f\u0431\u0440\u044f 2026"
+    },
+    {
+      "from": "2026-12-20",
+      "to": "2027-01-10",
+      "text": "20 \u0434\u0435\u043a\u0430\u0431\u0440\u044f 2026\u00a0\u2013\u00a010 \u044f\u043d\u0432\u0430\u0440\u044f 2027"
+    },
+    {
+      "from": "2026-04-01",
+      "to": "2026-04-01",
+      "text": "1 \u0430\u043f\u0440\u0435\u043b\u044f\u00a0\u2013\u00a01 \u0430\u043f\u0440\u0435\u043b\u044f 2026"
+    }
+  ],
+  "periods": [
+    {
+      "kind": "month",
+      "year": 2026,
+      "index": 11,
+      "title": "\u041d\u043e\u044f\u0431\u0440\u044c 2026"
+    },
+    {
+      "kind": "month",
+      "year": 2027,
+      "index": 1,
+      "title": "\u042f\u043d\u0432\u0430\u0440\u044c 2027"
+    },
+    {
+      "kind": "month",
+      "year": 2026,
+      "index": 5,
+      "title": "\u041c\u0430\u0439 2026"
+    },
+    {
+      "kind": "quarter",
+      "year": 2026,
+      "index": 4,
+      "title": "4 \u043a\u0432\u0430\u0440\u0442\u0430\u043b 2026"
+    },
+    {
+      "kind": "year",
+      "year": 2026,
+      "index": null,
+      "title": "2026 \u0433\u043e\u0434"
+    },
+    {
+      "kind": "all",
+      "year": null,
+      "index": null,
+      "title": "\u0412\u0441\u0451 \u0432\u0440\u0435\u043c\u044f"
+    }
+  ],
+  "notes": [
+    {
+      "notes": null,
+      "text": ""
+    },
+    {
+      "notes": {},
+      "text": ""
+    },
+    {
+      "notes": {
+        "1000": 0
+      },
+      "text": ""
+    },
+    {
+      "notes": {
+        "500": 1,
+        "5000": 2
+      },
+      "text": "5\u00a0000 \u00d7 2, 500 \u00d7 1"
+    },
+    {
+      "notes": {
+        "2000": 3,
+        "1000": 12,
+        "100": 4,
+        "5000": 0
+      },
+      "text": "2\u00a0000 \u00d7 3, 1\u00a0000 \u00d7 12, 100 \u00d7 4"
+    }
+  ],
+  "names": {
+    "e1": "\u041f\u0440\u043e\u0434\u0443\u043a\u0442\u044b",
+    "e2": "\u041e\u0442\u043f\u0443\u0441\u043a",
+    "e3": "\u0417\u0430\u043f\u0430\u0441"
+  },
+  "actions": [
+    {
+      "action": {
+        "kind": "take_from_envelope",
+        "plan": 300000,
+        "actual": 300000,
+        "envelopeId": "e1",
+        "notes": {
+          "1000": 3
+        },
+        "newNotes": null,
+        "purpose": null,
+        "withdrawalKind": null
+      },
+      "text": "\u0414\u043e\u0441\u0442\u0430\u0442\u044c \u0438\u0437 \u043a\u043e\u043d\u0432\u0435\u0440\u0442\u0430 \u00ab\u041f\u0440\u043e\u0434\u0443\u043a\u0442\u044b\u00bb 3\u00a0000\u00a0\u20bd \u2014 \u043a\u0443\u043f\u044e\u0440\u044b: 1\u00a0000 \u00d7 3"
+    },
+    {
+      "action": {
+        "kind": "take_from_envelope",
+        "plan": 300000,
+        "actual": 300000,
+        "envelopeId": "e1",
+        "notes": null,
+        "newNotes": null,
+        "purpose": null,
+        "withdrawalKind": null
+      },
+      "text": "\u0414\u043e\u0441\u0442\u0430\u0442\u044c \u0438\u0437 \u043a\u043e\u043d\u0432\u0435\u0440\u0442\u0430 \u00ab\u041f\u0440\u043e\u0434\u0443\u043a\u0442\u044b\u00bb 3\u00a0000\u00a0\u20bd"
+    },
+    {
+      "action": {
+        "kind": "transfer_from_goal",
+        "plan": 1500000,
+        "actual": 1520050,
+        "envelopeId": "e2",
+        "notes": null,
+        "newNotes": null,
+        "purpose": null,
+        "withdrawalKind": null
+      },
+      "text": "\u041f\u0435\u0440\u0435\u0432\u0435\u0441\u0442\u0438 \u0441\u043e \u0441\u0447\u0451\u0442\u0430 \u00ab\u041e\u0442\u043f\u0443\u0441\u043a\u00bb \u043d\u0430 \u043e\u0441\u043d\u043e\u0432\u043d\u043e\u0439 \u0441\u0447\u0451\u0442 15\u00a0000\u00a0\u20bd (\u043d\u0430 \u0434\u0435\u043b\u0435 15\u00a0200,50\u00a0\u20bd)"
+    },
+    {
+      "action": {
+        "kind": "deposit_cash",
+        "plan": 1000000,
+        "actual": 1000000,
+        "envelopeId": null,
+        "notes": {
+          "5000": 2
+        },
+        "newNotes": null,
+        "purpose": null,
+        "withdrawalKind": null
+      },
+      "text": "\u0412\u043d\u0435\u0441\u0442\u0438 \u043d\u0430\u043b\u0438\u0447\u043d\u044b\u0435 \u043d\u0430 \u043e\u0441\u043d\u043e\u0432\u043d\u043e\u0439 \u0441\u0447\u0451\u0442: 10\u00a0000\u00a0\u20bd \u2014 \u043a\u0443\u043f\u044e\u0440\u044b: 5\u00a0000 \u00d7 2"
+    },
+    {
+      "action": {
+        "kind": "withdraw_cash",
+        "plan": 1650000,
+        "actual": 1650000,
+        "envelopeId": null,
+        "notes": {
+          "5000": 3,
+          "1000": 1,
+          "500": 1
+        },
+        "newNotes": null,
+        "purpose": null,
+        "withdrawalKind": null
+      },
+      "text": "\u0421\u043d\u044f\u0442\u044c \u0432 \u0431\u0430\u043d\u043a\u043e\u043c\u0430\u0442\u0435 16\u00a0500\u00a0\u20bd \u2014 \u043a\u0443\u043f\u044e\u0440\u044b: 5\u00a0000 \u00d7 3, 1\u00a0000 \u00d7 1, 500 \u00d7 1"
+    },
+    {
+      "action": {
+        "kind": "exchange_notes",
+        "plan": 500000,
+        "actual": 500000,
+        "envelopeId": null,
+        "notes": {
+          "5000": 1
+        },
+        "newNotes": {
+          "1000": 4,
+          "500": 2
+        },
+        "purpose": null,
+        "withdrawalKind": null
+      },
+      "text": "\u0420\u0430\u0437\u043c\u0435\u043d\u044f\u0442\u044c 5\u00a0000\u00a0\u20bd: \u043e\u0442\u0434\u0430\u0442\u044c 5\u00a0000 \u00d7 1, \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c 1\u00a0000 \u00d7 4, 500 \u00d7 2"
+    },
+    {
+      "action": {
+        "kind": "exchange_notes",
+        "plan": 500000,
+        "actual": 500000,
+        "envelopeId": null,
+        "notes": null,
+        "newNotes": {
+          "500": 10
+        },
+        "purpose": null,
+        "withdrawalKind": null
+      },
+      "text": "\u0420\u0430\u0437\u043c\u0435\u043d\u044f\u0442\u044c 5\u00a0000\u00a0\u20bd, \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c 500 \u00d7 10"
+    },
+    {
+      "action": {
+        "kind": "transfer_to_goal",
+        "plan": 2000000,
+        "actual": 2000000,
+        "envelopeId": "e2",
+        "notes": null,
+        "newNotes": null,
+        "purpose": null,
+        "withdrawalKind": null
+      },
+      "text": "\u041f\u0435\u0440\u0435\u0432\u0435\u0441\u0442\u0438 \u0441 \u043e\u0441\u043d\u043e\u0432\u043d\u043e\u0433\u043e \u0441\u0447\u0451\u0442\u0430 \u043d\u0430 \u0441\u0447\u0451\u0442 \u00ab\u041e\u0442\u043f\u0443\u0441\u043a\u00bb 20\u00a0000\u00a0\u20bd"
+    },
+    {
+      "action": {
+        "kind": "put_into_envelope",
+        "plan": 950000,
+        "actual": 950000,
+        "envelopeId": "e1",
+        "notes": {
+          "1000": 2
+        },
+        "newNotes": {
+          "5000": 1,
+          "500": 5
+        },
+        "purpose": null,
+        "withdrawalKind": null
+      },
+      "text": "\u041f\u043e\u043b\u043e\u0436\u0438\u0442\u044c \u0432 \u043a\u043e\u043d\u0432\u0435\u0440\u0442 \u00ab\u041f\u0440\u043e\u0434\u0443\u043a\u0442\u044b\u00bb 9\u00a0500\u00a0\u20bd \u2014 \u043a\u0443\u043f\u044e\u0440\u044b: 1\u00a0000 \u00d7 2 (\u0438\u0437 \u0431\u0430\u043d\u043a\u043e\u043c\u0430\u0442\u0430: 5\u00a0000 \u00d7 1, 500 \u00d7 5)"
+    },
+    {
+      "action": {
+        "kind": "put_into_envelope",
+        "plan": 700000,
+        "actual": 700000,
+        "envelopeId": "e3",
+        "notes": null,
+        "newNotes": null,
+        "purpose": null,
+        "withdrawalKind": null
+      },
+      "text": "\u041f\u043e\u043b\u043e\u0436\u0438\u0442\u044c \u0432 \u043a\u043e\u043d\u0432\u0435\u0440\u0442 \u00ab\u0417\u0430\u043f\u0430\u0441\u00bb 7\u00a0000\u00a0\u20bd"
+    },
+    {
+      "action": {
+        "kind": "withdrawal_from_cash",
+        "plan": 500000,
+        "actual": 500000,
+        "envelopeId": "e3",
+        "notes": {
+          "5000": 1
+        },
+        "newNotes": null,
+        "purpose": "\u0421\u0435\u0439\u0444",
+        "withdrawalKind": "storage"
+      },
+      "text": "\u0412\u044b\u043d\u0443\u0442\u044c \u0438\u0437 \u043a\u043e\u043d\u0432\u0435\u0440\u0442\u0430 \u00ab\u0417\u0430\u043f\u0430\u0441\u00bb 5\u00a0000\u00a0\u20bd \u2014 \u0421\u0435\u0439\u0444 (\u043d\u0430 \u0445\u0440\u0430\u043d\u0435\u043d\u0438\u0435) \u2014 \u043a\u0443\u043f\u044e\u0440\u044b: 5\u00a0000 \u00d7 1"
+    },
+    {
+      "action": {
+        "kind": "withdrawal_from_bank",
+        "plan": 150000,
+        "actual": 152030,
+        "envelopeId": "e2",
+        "notes": null,
+        "newNotes": null,
+        "purpose": "\u0411\u0438\u043b\u0435\u0442\u044b",
+        "withdrawalKind": "target_expense"
+      },
+      "text": "\u0412\u044b\u0432\u0435\u0441\u0442\u0438 \u0441\u043e \u0441\u0447\u0451\u0442\u0430 \u00ab\u041e\u0442\u043f\u0443\u0441\u043a\u00bb 1\u00a0500\u00a0\u20bd (\u043d\u0430 \u0434\u0435\u043b\u0435 1\u00a0520,30\u00a0\u20bd) \u2014 \u0411\u0438\u043b\u0435\u0442\u044b (\u0446\u0435\u043b\u0435\u0432\u043e\u0439 \u0440\u0430\u0441\u0445\u043e\u0434)"
+    },
+    {
+      "action": {
+        "kind": "withdrawal_from_bank",
+        "plan": 150000,
+        "actual": 150000,
+        "envelopeId": "e2",
+        "notes": null,
+        "newNotes": null,
+        "purpose": "\u0411\u0438\u043b\u0435\u0442\u044b",
+        "withdrawalKind": null
+      },
+      "text": "\u0412\u044b\u0432\u0435\u0441\u0442\u0438 \u0441\u043e \u0441\u0447\u0451\u0442\u0430 \u00ab\u041e\u0442\u043f\u0443\u0441\u043a\u00bb 1\u00a0500\u00a0\u20bd \u2014 \u0411\u0438\u043b\u0435\u0442\u044b"
+    },
+    {
+      "action": {
+        "kind": "leave_on_main",
+        "plan": 2800000,
+        "actual": 2820050,
+        "envelopeId": null,
+        "notes": null,
+        "newNotes": null,
+        "purpose": null,
+        "withdrawalKind": null
+      },
+      "text": "\u041d\u0430 \u043e\u0441\u043d\u043e\u0432\u043d\u043e\u043c \u0441\u0447\u0451\u0442\u0435 \u0434\u043e\u043b\u0436\u043d\u043e \u043e\u0441\u0442\u0430\u0442\u044c\u0441\u044f 28\u00a0000\u00a0\u20bd (\u043d\u0430 \u0434\u0435\u043b\u0435 28\u00a0200,50\u00a0\u20bd)"
+    },
+    {
+      "action": {
+        "kind": "unknown_step",
+        "plan": 100000,
+        "actual": 100000,
+        "envelopeId": "e1",
+        "notes": null,
+        "newNotes": null,
+        "purpose": null,
+        "withdrawalKind": null
+      },
+      "text": "\u00ab\u041f\u0440\u043e\u0434\u0443\u043a\u0442\u044b\u00bb 1\u00a0000\u00a0\u20bd"
+    },
+    {
+      "action": {
+        "kind": "unknown_step",
+        "plan": 100000,
+        "actual": 100000,
+        "envelopeId": null,
+        "notes": null,
+        "newNotes": null,
+        "purpose": null,
+        "withdrawalKind": null
+      },
+      "text": "1\u00a0000\u00a0\u20bd"
+    },
+    {
+      "action": {
+        "kind": "take_from_envelope",
+        "plan": 100000,
+        "actual": 100000,
+        "envelopeId": "gone",
+        "notes": null,
+        "newNotes": null,
+        "purpose": null,
+        "withdrawalKind": null
+      },
+      "text": "\u0414\u043e\u0441\u0442\u0430\u0442\u044c \u0438\u0437 \u043a\u043e\u043d\u0432\u0435\u0440\u0442\u0430 \u00ab\u043a\u043e\u043d\u0432\u0435\u0440\u0442\u00bb 1\u00a0000\u00a0\u20bd"
+    }
+  ],
+  "noteIssues": [
+    {
+      "issue": {
+        "code": "released_notes_assumed",
+        "envelopeId": "e1",
+        "receiptIndex": null
+      },
+      "text": "\u00ab\u041f\u0440\u043e\u0434\u0443\u043a\u0442\u044b\u00bb: \u043a\u0443\u043f\u044e\u0440\u044b, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u0432\u044b\u043d\u0438\u043c\u0430\u044e\u0442\u0441\u044f, \u043d\u0435 \u043d\u0430\u0437\u0432\u0430\u043d\u044b: \u043f\u0440\u0438\u043d\u044f\u0442 \u043d\u0430\u0431\u043e\u0440 \u043e\u0442 \u043a\u0440\u0443\u043f\u043d\u044b\u0445 \u043a \u043c\u0435\u043b\u043a\u0438\u043c."
+    },
+    {
+      "issue": {
+        "code": "released_notes_mismatch",
+        "envelopeId": "e3",
+        "receiptIndex": null
+      },
+      "text": "\u00ab\u0417\u0430\u043f\u0430\u0441\u00bb: \u043d\u0430\u0437\u0432\u0430\u043d\u043d\u044b\u0435 \u043a\u0443\u043f\u044e\u0440\u044b \u043d\u0435 \u0434\u0430\u044e\u0442 \u043d\u0443\u0436\u043d\u043e\u0439 \u0441\u0443\u043c\u043c\u044b: \u043f\u0440\u0438\u043d\u044f\u0442 \u043d\u0430\u0431\u043e\u0440 \u043e\u0442 \u043a\u0440\u0443\u043f\u043d\u044b\u0445 \u043a \u043c\u0435\u043b\u043a\u0438\u043c."
+    },
+    {
+      "issue": {
+        "code": "receipt_notes_assumed",
+        "envelopeId": null,
+        "receiptIndex": 0
+      },
+      "text": "\u041f\u043e\u0441\u0442\u0443\u043f\u043b\u0435\u043d\u0438\u0435 1: \u043a\u0443\u043f\u044e\u0440\u044b \u043d\u0430\u043b\u0438\u0447\u043d\u043e\u0433\u043e \u043f\u043e\u0441\u0442\u0443\u043f\u043b\u0435\u043d\u0438\u044f \u043d\u0435 \u043d\u0430\u0437\u0432\u0430\u043d\u044b: \u043f\u0440\u0438\u043d\u044f\u0442 \u043d\u0430\u0431\u043e\u0440 \u043e\u0442 \u043a\u0440\u0443\u043f\u043d\u044b\u0445 \u043a \u043c\u0435\u043b\u043a\u0438\u043c."
+    },
+    {
+      "issue": {
+        "code": "receipt_notes_mismatch",
+        "envelopeId": null,
+        "receiptIndex": 2
+      },
+      "text": "\u041f\u043e\u0441\u0442\u0443\u043f\u043b\u0435\u043d\u0438\u0435 3: \u043d\u0430\u0437\u0432\u0430\u043d\u043d\u044b\u0435 \u043a\u0443\u043f\u044e\u0440\u044b \u043f\u043e\u0441\u0442\u0443\u043f\u043b\u0435\u043d\u0438\u044f \u043d\u0435 \u0434\u0430\u044e\u0442 \u0435\u0433\u043e \u0441\u0443\u043c\u043c\u044b: \u043f\u0440\u0438\u043d\u044f\u0442 \u043d\u0430\u0431\u043e\u0440 \u043e\u0442 \u043a\u0440\u0443\u043f\u043d\u044b\u0445 \u043a \u043c\u0435\u043b\u043a\u0438\u043c."
+    },
+    {
+      "issue": {
+        "code": "exchange_needed",
+        "envelopeId": null,
+        "receiptIndex": null
+      },
+      "text": "\u0411\u0430\u043d\u043a\u043e\u043c\u0430\u0442 \u043d\u0435 \u0432\u044b\u0434\u0430\u0451\u0442 \u043d\u0443\u0436\u043d\u044b\u0435 \u043a\u0443\u043f\u044e\u0440\u044b: \u0447\u0430\u0441\u0442\u044c \u0441\u0443\u043c\u043c\u044b \u043f\u0440\u0438\u0434\u0451\u0442\u0441\u044f \u0440\u0430\u0437\u043c\u0435\u043d\u044f\u0442\u044c."
+    },
+    {
+      "issue": {
+        "code": "atm_amount_unavailable",
+        "envelopeId": null,
+        "receiptIndex": null
+      },
+      "text": "\u0421\u0443\u043c\u043c\u0443 \u0441\u043d\u044f\u0442\u0438\u044f \u043d\u0435 \u043d\u0430\u0431\u0440\u0430\u0442\u044c \u043a\u0443\u043f\u044e\u0440\u0430\u043c\u0438, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u0432\u044b\u0434\u0430\u0451\u0442 \u0431\u0430\u043d\u043a\u043e\u043c\u0430\u0442."
+    },
+    {
+      "issue": {
+        "code": "small_change",
+        "envelopeId": null,
+        "receiptIndex": null
+      },
+      "text": "\u0412 \u043b\u0438\u0441\u0442\u0435 \u0435\u0441\u0442\u044c \u0441\u0443\u043c\u043c\u044b \u043d\u0435 \u043a\u0440\u0430\u0442\u043d\u044b\u0435 500 \u20bd: \u043c\u0435\u043b\u043e\u0447\u044c \u043f\u0435\u0440\u0435\u043a\u043b\u0430\u0434\u044b\u0432\u0430\u0435\u0442\u0441\u044f \u0432\u0440\u0443\u0447\u043d\u0443\u044e."
+    },
+    {
+      "issue": {
+        "code": "something_new",
+        "envelopeId": null,
+        "receiptIndex": null
+      },
+      "text": "\u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u043a\u0443\u043f\u044e\u0440\u044b."
+    }
+  ],
+  "labels": {
+    "document": {
+      "initial": "\u041d\u0430\u0447\u0430\u043b\u044c\u043d\u0430\u044f \u0440\u0435\u0432\u0438\u0437\u0438\u044f",
+      "full": "\u041f\u043e\u043b\u043d\u0430\u044f \u0440\u0430\u0441\u043a\u043b\u0430\u0434\u043a\u0430",
+      "quick": "\u0411\u044b\u0441\u0442\u0440\u043e\u0435 \u043f\u043e\u043f\u043e\u043b\u043d\u0435\u043d\u0438\u0435",
+      "revision": "\u0420\u0435\u0432\u0438\u0437\u0438\u044f"
+    },
+    "envelopeType": {
+      "current": "\u0442\u0435\u043a\u0443\u0449\u0438\u0435 \u0440\u0430\u0441\u0445\u043e\u0434\u044b",
+      "future": "\u0431\u0443\u0434\u0443\u0449\u0438\u0435 \u0440\u0430\u0441\u0445\u043e\u0434\u044b",
+      "reserve": "\u0440\u0435\u0437\u0435\u0440\u0432",
+      "savings": "\u043d\u0430\u043a\u043e\u043f\u043b\u0435\u043d\u0438\u044f"
+    },
+    "place": {
+      "cash": "\u043d\u0430\u043b\u0438\u0447\u043d\u044b\u0435",
+      "bank": "\u0431\u0430\u043d\u043a"
+    },
+    "withdrawal": {
+      "storage": "\u043d\u0430 \u0445\u0440\u0430\u043d\u0435\u043d\u0438\u0435",
+      "target_expense": "\u0446\u0435\u043b\u0435\u0432\u043e\u0439 \u0440\u0430\u0441\u0445\u043e\u0434"
+    },
+    "receipt": {
+      "income": "\u0434\u043e\u0445\u043e\u0434",
+      "storage_return": "\u0432\u043e\u0437\u0432\u0440\u0430\u0442 \u0438\u0437 \u0445\u0440\u0430\u043d\u0435\u043d\u0438\u044f"
+    }
+  }
+}

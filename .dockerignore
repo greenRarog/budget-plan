@@ -1,0 +1,6 @@
+photos
+*.zip
+docs
+**/vendor
+**/node_modules
+**/.phpunit.cache
