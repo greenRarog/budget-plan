@@ -4,3 +4,24 @@ docs
 **/vendor
 **/node_modules
 **/.phpunit.cache
+
+# Рабочие образы собираются из корня проекта. В них не должны попасть секреты,
+# журналы, данные локального стенда и результаты локальных сборок.
+.git
+**/.env
+**/.env.*
+!**/.env.example
+*.dump
+*.snap
+backend/storage/logs/*
+backend/storage/app/private/*
+backend/storage/framework/cache/data/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/bootstrap/cache/*.php
+backend/.phpunit.result.cache
+frontend/.next
+frontend/cache
+frontend/test-results
+frontend/playwright-report
+frontend/tsconfig.tsbuildinfo

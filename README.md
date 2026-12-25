@@ -57,6 +57,7 @@ docker compose up -d
 - [Отчёт аудита и журнал решений](docs/audit-report.md)
 - [Соответствие требований тестам](docs/traceability.md)
 - [Локальный запуск и проверки](docs/development.md)
+- [Развёртывание в рабочем окружении](docs/deployment.md)
 
 ## Лицензия
 

@@ -1,0 +1,237 @@
+# Рабочее окружение: один сервер, перед приложением стоит общий Caddy (репозиторий my-site).
+# Файл самостоятельный, с compose.yaml не объединять:
+#   docker compose -f compose.production.yaml up -d
+# Секреты и теги образов лежат в файле .env рядом (права 600), его создаёт deploy/init-env.sh.
+# Порядок установки, обновления, копий и восстановления — в docs/deployment.md.
+name: budget-plan
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# Сервер, расписание и применение новых таблиц — один образ и одни настройки.
+x-api: &api
+  image: ${API_IMAGE:-budget-plan-api:local}
+  build:
+    context: .
+    dockerfile: docker/api/Dockerfile.production
+  environment:
+    APP_NAME: "Плановая экономика"
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_KEY: ${APP_KEY:?Нет APP_KEY. Запустите deploy/init-env.sh}
+    # Интерфейс и сервер стоят на разных адресах: сервер узнаёт запросы интерфейса по заголовку Origin,
+    # а браузер шлёт его в каждом запросе только между разными адресами.
+    APP_URL: https://${API_HOST:-api.budget-plan.konushenko.ru}
+    FRONTEND_URL: https://${APP_HOST:-budget-plan.konushenko.ru}
+    APP_LOCALE: ru
+    APP_FALLBACK_LOCALE: ru
+    BUDGET_TIMEZONE: Europe/Moscow
+    BCRYPT_ROUNDS: "12"
+    # Заголовкам X-Forwarded-* сервер верит только от Caddy.
+    TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.30.60.2}
+    # Журнал уходит в Docker: там он ограничен по размеру. Данных бюджета в журнале нет.
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: info
+    DB_CONNECTION: pgsql
+    DB_HOST: db
+    DB_PORT: "5432"
+    DB_DATABASE: budget
+    DB_USERNAME: budget
+    DB_PASSWORD: ${DB_PASSWORD:?Нет DB_PASSWORD. Запустите deploy/init-env.sh}
+    SESSION_DRIVER: database
+    SESSION_LIFETIME: "120"
+    SESSION_ENCRYPT: "true"
+    SESSION_PATH: /
+    # Cookie выставлена на адрес интерфейса и видна ему и его поддоменам, то есть серверу.
+    # Соседним сайтам на konushenko.ru она не видна. Адрес сервера обязан быть поддоменом адреса интерфейса.
+    SESSION_DOMAIN: ${APP_HOST:-budget-plan.konushenko.ru}
+    SESSION_SECURE_COOKIE: "true"
+    SESSION_SAME_SITE: lax
+    SANCTUM_STATEFUL_DOMAINS: ${APP_HOST:-budget-plan.konushenko.ru}
+    QUEUE_CONNECTION: sync
+    CACHE_STORE: database
+    BROADCAST_CONNECTION: "null"
+    FILESYSTEM_DISK: local
+    MAIL_MAILER: smtp
+    MAIL_HOST: ${MAIL_HOST:-mail}
+    MAIL_PORT: ${MAIL_PORT:-1025}
+    MAIL_USERNAME: ${MAIL_USERNAME:-}
+    MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    MAIL_SCHEME: ${MAIL_SCHEME:-}
+    MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-no-reply@budget-plan.konushenko.ru}
+    MAIL_FROM_NAME: "Плановая экономика"
+    DELETION_LEDGER: /var/lib/budget-plan/deletions.jsonl
+    KEYS_URL: http://keys:8200
+    KEYS_TOKEN_FILE: /run/keys/app-token
+    KEYS_MOUNT: transit
+    KEYS_TIMEOUT: "3"
+  volumes:
+    - keys-app-token:/run/keys:ro
+    # Журнал удалений: отдельный том, с базой не откатывается.
+    - ledger:/var/lib/budget-plan
+  restart: unless-stopped
+  logging: *logging
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: budget
+      POSTGRES_USER: budget
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Нет DB_PASSWORD. Запустите deploy/init-env.sh}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U budget -d budget"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+    logging: *logging
+
+  # Сервис ключей. Ключи бюджетов хранятся только здесь, в базе их нет.
+  # Ключ распечатывания — файл на этом же сервере в каталоге, доступном только root.
+  keys-seal:
+    image: openbao/openbao:2.7.4
+    user: root
+    entrypoint: ["/bin/sh", "/seal.sh"]
+    volumes:
+      - ./docker/openbao/seal.sh:/seal.sh:ro
+      - ${SEAL_DIR:-/etc/budget-plan/seal}:/openbao/seal
+      - keys-data:/openbao/file
+    logging: *logging
+
+  keys:
+    image: openbao/openbao:2.7.4
+    command: ["server"]
+    environment:
+      SKIP_SETCAP: "true"
+    volumes:
+      - ./docker/openbao/config.hcl:/openbao/config/config.hcl:ro
+      - ${SEAL_DIR:-/etc/budget-plan/seal}:/openbao/seal:ro
+      - keys-data:/openbao/file
+    depends_on:
+      keys-seal:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    mem_limit: 384m
+    cpus: 0.5
+    logging: *logging
+
+  # Запускается при каждом up и раз в сутки из deploy/daily.sh: продлевает токен приложения.
+  # Токен действует 32 дня от последнего продления.
+  keys-init:
+    image: openbao/openbao:2.7.4
+    user: root
+    entrypoint: ["/bin/sh", "/init.sh"]
+    environment:
+      APP_UID: "1000"
+      APP_GID: "1000"
+    volumes:
+      - ./docker/openbao/init.sh:/init.sh:ro
+      - ./docker/openbao/policy.hcl:/config/policy.hcl:ro
+      - keys-bootstrap:/bootstrap
+      - keys-app-token:/app-token
+    depends_on:
+      keys:
+        condition: service_started
+    logging: *logging
+
+  # Почта. Пока это заглушка: письма никуда не уходят. Их видно только с самого сервера,
+  # с рабочей машины — через туннель: ssh -L 8025:127.0.0.1:8025 сервер, затем http://localhost:8025
+  # Для настоящей почты задать MAIL_HOST и остальные MAIL_* в .env; заглушку можно оставить без дела.
+  mail:
+    image: axllent/mailpit:v1.35
+    environment:
+      MP_MAX_MESSAGES: "500"
+    ports:
+      - "127.0.0.1:${MAIL_UI_PORT:-8025}:8025"
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.25
+    logging: *logging
+
+  # Новые таблицы и правила базы применяются до запуска сервера.
+  migrate:
+    <<: *api
+    command: ["php", "artisan", "migrate", "--force"]
+    restart: "no"
+    healthcheck:
+      disable: true
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *api
+    networks:
+      default:
+      web:
+        aliases: [budget-plan-api]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      keys-init:
+        condition: service_completed_successfully
+      mail:
+        condition: service_started
+    mem_limit: 768m
+    cpus: 1.5
+
+  # Расписание Laravel: раз в минуту schedule:run. В нём одна задача — раз в сутки убрать
+  # аккаунты, которые не подтвердили адрес за 7 дней.
+  scheduler:
+    <<: *api
+    command: ["sh", "-c", "trap exit TERM INT; while true; do php artisan schedule:run >/dev/null 2>&1; sleep 60 & wait $$!; done"]
+    stop_grace_period: 5s
+    healthcheck:
+      disable: true
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      keys-init:
+        condition: service_completed_successfully
+    mem_limit: 256m
+    cpus: 0.5
+
+  # Интерфейс. Финансовые данные через него не проходят: браузер обращается к api напрямую,
+  # поэтому во внутреннюю сеть проекта интерфейс не подключён.
+  web:
+    image: ${WEB_IMAGE:-budget-plan-web:local}
+    build:
+      context: .
+      dockerfile: docker/web/Dockerfile.production
+      args:
+        NEXT_PUBLIC_API_URL: https://${API_HOST:-api.budget-plan.konushenko.ru}
+        NEXT_PUBLIC_SOURCE_URL: ${SOURCE_URL:-}
+    networks:
+      web:
+        aliases: [budget-plan-web]
+    restart: unless-stopped
+    mem_limit: 384m
+    cpus: 1.0
+    logging: *logging
+
+networks:
+  # Внутренняя сеть проекта: база, сервис ключей и почта доступны только в ней.
+  default:
+  # Общая сеть сайтов: в ней Caddy находит сервер и интерфейс по alias.
+  web:
+    external: true
+    name: ${WEB_NETWORK:-personal-web}
+
+volumes:
+  db-data:
+  keys-data:
+  keys-bootstrap:
+  keys-app-token:
+  ledger:

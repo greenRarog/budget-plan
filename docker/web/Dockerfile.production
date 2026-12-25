@@ -1,0 +1,38 @@
+# Рабочий образ интерфейса: собранный Next.js без средств разработки.
+# Собирается из корня проекта: docker build -f docker/web/Dockerfile.production .
+# Адрес сервера бюджета вшивается в скрипты страниц при сборке, поэтому задаётся здесь, а не при запуске.
+FROM node:26-alpine AS build
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    npm_config_update_notifier=false \
+    npm_config_fund=false
+WORKDIR /app/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_SOURCE_URL=
+RUN test -n "$NEXT_PUBLIC_API_URL" || { echo "Задайте NEXT_PUBLIC_API_URL: внешний адрес сервера бюджета" >&2; exit 1; }
+RUN NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL" NEXT_PUBLIC_SOURCE_URL="$NEXT_PUBLIC_SOURCE_URL" npm run build
+
+FROM node:26-alpine
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    npm_config_update_notifier=false \
+    npm_config_fund=false \
+    HOME=/tmp
+WORKDIR /app/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+COPY frontend/next.config.ts ./
+COPY --from=build /app/frontend/.next ./.next
+RUN rm -rf .next/cache && mkdir .next/cache && chown node:node .next/cache
+# Тот же адрес нужен и при запуске: по нему сервер интерфейса собирает политику содержимого страниц.
+ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_SOURCE_URL=
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
+    NEXT_PUBLIC_SOURCE_URL=$NEXT_PUBLIC_SOURCE_URL
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1:3000/login || exit 1
+CMD ["node_modules/.bin/next", "start", "--hostname", "0.0.0.0", "--port", "3000"]

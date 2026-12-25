@@ -1,0 +1,8 @@
+[Unit]
+Description=Budget plan: renew the key service token and back up
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/budget-plan
+ExecStart=/opt/budget-plan/deploy/daily.sh
