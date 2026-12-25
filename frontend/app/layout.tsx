@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import Link from 'next/link';
 import { connection } from 'next/server';
 import './globals.css';
 
@@ -26,10 +27,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="ru">
       <body>
         {children}
-        <footer className="site-footer no-print">
-          Открытый код, лицензия AGPL-3.0.{' '}
-          <a href={SOURCE_URL} rel="noreferrer noopener">
-            Исходный код
+        {/* Подвал устроен так же, как на остальных сайтах автора: название, строка о проекте, ссылка на автора. */}
+        <footer className="project-footer no-print">
+          <p className="footer-identity">
+            <Link href="/">Плановая экономика</Link>
+          </p>
+          <p className="footer-note">
+            Открытый код, лицензия AGPL-3.0.{' '}
+            <a href={SOURCE_URL} rel="noreferrer noopener">
+              Исходный код
+            </a>
+          </p>
+          <a className="footer-author" href="https://konushenko.ru">
+            konushenko.ru
           </a>
         </footer>
       </body>

@@ -896,13 +896,68 @@ button[aria-disabled='true'] {
   margin: 14mm 12mm;
 }
 
-.site-footer {
-  margin: 2rem 0 1.5rem;
-  padding: 0 1rem;
+/* Подвал — как на остальных сайтах автора: тонкая линия, слева название, в середине строка о проекте, справа автор. */
+.project-footer {
+  width: calc(100% - 2rem);
+  max-width: 42rem;
+  margin: 2rem auto 0;
+  padding: 24px 0;
+  border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 0.85rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* Под широкой страницей листа линия подвала той же ширины, что и страница. */
+body:has(.page.wide) .project-footer {
+  max-width: 76rem;
+}
+
+.project-footer p {
+  margin: 0;
+}
+
+.project-footer a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.project-footer .footer-identity {
+  font-weight: 500;
+}
+
+.project-footer .footer-note {
   text-align: center;
 }
+
+.project-footer .footer-author,
+.project-footer .footer-note a {
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+.project-footer a:hover {
+  color: var(--accent);
+}
+
+@media (max-width: 760px) {
+  .project-footer {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 6px;
+  }
+
+  .project-footer .footer-note {
+    text-align: left;
+  }
+}
+
 
 @media print {
   :root {
