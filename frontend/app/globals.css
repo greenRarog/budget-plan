@@ -1,33 +1,46 @@
+/*
+ * Оформление — отсылка к плакату плановой эпохи: чёрный, красный и цвет бумаги.
+ * Красный — цвет самого приложения: главная кнопка, полоса сверху, отметки. Поэтому ошибки и опасные
+ * действия не красные, а жёлтые, как предупреждающий знак, и всегда с полосой слева или рамкой.
+ * Контраст текста с фоном не ниже 4,5:1, кнопок и рамок фокуса — не ниже 3:1, в обеих темах.
+ */
 :root {
   color-scheme: light dark;
-  --bg: #f6f5f1;
-  --surface: #ffffff;
-  --text: #1c1c1a;
-  --muted: #5d5d57;
-  --line: #d9d6cc;
-  --accent: #1f5f4a;
+  --bg: #f3ecdf;
+  --surface: #fcf8f0;
+  --text: #1a1513;
+  --muted: #5c5148;
+  --line: #d4c8b5;
+  /* Красный для текста и ссылок и красный для заливки: на тёмном фоне текст светлее заливки. */
+  --accent: #ad1d13;
+  --accent-fill: #c9281c;
   --accent-text: #ffffff;
-  --danger: #a3271c;
-  --danger-bg: #fbeae8;
-  --ok-bg: #e6f2ec;
-  --info-bg: #eef0f4;
-  --focus: #1a5fd0;
+  --danger: #8a4700;
+  --danger-bg: #ffe7a8;
+  --danger-fill: #ffd76a;
+  --danger-text: #1a1513;
+  --ok-bg: #ece2cf;
+  --info-bg: #efe7d8;
+  --focus: #111111;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #161715;
-    --surface: #20221f;
-    --text: #ecebe6;
-    --muted: #a5a59c;
-    --line: #3a3d38;
-    --accent: #6fc3a4;
-    --accent-text: #10211b;
-    --danger: #ff9d93;
-    --danger-bg: #3a1f1c;
-    --ok-bg: #1d3329;
-    --info-bg: #272a30;
-    --focus: #8ab4ff;
+    --bg: #131010;
+    --surface: #1d1917;
+    --text: #f3eadb;
+    --muted: #b3a696;
+    --line: #3f3531;
+    --accent: #ff7361;
+    --accent-fill: #c9281c;
+    --accent-text: #fffaf2;
+    --danger: #ffc14d;
+    --danger-bg: #33250c;
+    --danger-fill: #ffc14d;
+    --danger-text: #1a1513;
+    --ok-bg: #2a231c;
+    --info-bg: #262019;
+    --focus: #ffd166;
   }
 }
 
@@ -45,10 +58,18 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
+  /* Красная полоса во всю ширину — первое, что видно на любой странице. */
+  border-top: 0.4rem solid var(--accent-fill);
 }
 
 a {
   color: var(--accent);
+}
+
+/* Отметки и переключатели — тем же красным, что и главная кнопка. */
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--accent-fill);
 }
 
 :focus-visible {
@@ -59,11 +80,18 @@ a {
 h1 {
   font-size: 1.5rem;
   line-height: 1.25;
+  font-weight: 800;
   margin: 0 0 1rem;
+  padding-left: 0.7rem;
+  border-left: 0.4rem solid var(--accent-fill);
 }
 
+/* Заголовки разделов — как надписи на бланке: прописные, вразрядку. */
 h2 {
-  font-size: 1.15rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
   margin: 0 0 0.75rem;
 }
 
@@ -84,16 +112,27 @@ p {
 }
 
 .brand {
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   margin-bottom: 1.5rem;
-  color: var(--muted);
+}
+
+/* Звезда стоит в одной строке с первым разделом и на узком экране. */
+.brand::before,
+.topbar nav::before {
+  content: '★';
+  color: var(--accent-fill);
+}
+
+.brand::before {
+  margin-right: 0.5rem;
 }
 
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 3px;
   padding: 1.25rem;
   margin-bottom: 1rem;
 }
@@ -116,10 +155,19 @@ p {
   flex: 1 1 auto;
 }
 
-.topbar nav a[aria-current='page'] {
-  font-weight: 600;
-  text-decoration: none;
+.topbar nav a {
   color: var(--text);
+  text-decoration: none;
+  border-bottom: 0.2rem solid transparent;
+}
+
+.topbar nav a:hover {
+  border-bottom-color: var(--muted);
+}
+
+.topbar nav a[aria-current='page'] {
+  font-weight: 700;
+  border-bottom-color: var(--accent-fill);
 }
 
 .topbar .session {
@@ -155,7 +203,7 @@ p {
   color: inherit;
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 0.6rem 0.7rem;
 }
 
@@ -202,17 +250,19 @@ fieldset {
 button {
   font: inherit;
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 0.6rem 1rem;
-  border: 1px solid var(--accent);
-  background: var(--accent);
+  border: 1px solid var(--accent-fill);
+  background: var(--accent-fill);
   color: var(--accent-text);
-  font-weight: 600;
+  font-weight: 700;
 }
 
+/* Второстепенная кнопка без красного: главное действие на странице одно. */
 button.secondary {
   background: transparent;
-  color: var(--accent);
+  border-color: var(--muted);
+  color: var(--text);
 }
 
 button:disabled {
@@ -228,19 +278,22 @@ button:disabled {
 }
 
 .notice {
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 0.75rem 0.9rem;
   margin-bottom: 1rem;
   background: var(--info-bg);
+  border-left: 0.3rem solid var(--line);
 }
 
 .notice.ok {
   background: var(--ok-bg);
+  border-left-color: var(--text);
 }
 
 .notice.error {
   background: var(--danger-bg);
   color: var(--danger);
+  border-left-color: var(--danger);
 }
 
 .links {
@@ -309,6 +362,7 @@ table.grid thead th {
   font-size: 0.9rem;
   color: var(--muted);
   vertical-align: bottom;
+  border-bottom: 2px solid var(--accent-fill);
 }
 
 table.grid .num {
@@ -365,7 +419,7 @@ table.grid select {
   color: inherit;
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
   padding: 0.3rem 0.45rem;
 }
 
@@ -401,7 +455,7 @@ table.grid select {
   margin: 0.75rem 0 0;
   padding: 0.5rem 0.75rem;
   background: var(--info-bg);
-  border-radius: 8px;
+  border-radius: 2px;
 }
 
 .line,
@@ -461,9 +515,9 @@ button.link {
 }
 
 button.danger {
-  background: var(--danger);
+  background: var(--danger-fill);
   border-color: var(--danger);
-  color: var(--surface);
+  color: var(--danger-text);
 }
 
 button[aria-disabled='true'] {
@@ -555,13 +609,13 @@ dl.facts + h3 {
 /* Отчёты и сводка */
 
 :root {
-  /* Цвет столбцов и полосок: один ряд — один цвет. Проверен на светлой и тёмной поверхности. */
-  --chart: #257de0;
+  /* Цвет столбцов и полосок: один ряд — один цвет, золотой рядом с красным. Контраст с поверхностью 4,6:1 и 8,7:1. */
+  --chart: #96690a;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --chart: #338ced;
+    --chart: #e0b040;
   }
 }
 
@@ -575,16 +629,17 @@ nav.tabs {
 nav.tabs a {
   padding: 0.3rem 0.8rem;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 2px;
   text-decoration: none;
+  color: var(--text);
   background: var(--surface);
 }
 
 nav.tabs a[aria-current='page'] {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
   color: var(--accent-text);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .period {
@@ -608,7 +663,7 @@ dl.tiles {
 
 dl.tiles .tile {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 0.7rem 0.9rem;
 }
 
@@ -645,7 +700,7 @@ td.meter-cell {
   display: block;
   width: 100%;
   height: 8px;
-  border-radius: 4px;
+  border-radius: 1px;
   background: var(--info-bg);
 }
 
@@ -657,7 +712,7 @@ th > .meter {
 .meter > span {
   display: block;
   height: 100%;
-  border-radius: 4px;
+  border-radius: 1px;
   background: var(--chart);
 }
 
@@ -736,7 +791,7 @@ figure.chart {
   display: block;
   width: 100%;
   min-height: 1px;
-  border-radius: 4px 4px 0 0;
+  border-radius: 1px 1px 0 0;
   background: var(--chart);
 }
 
@@ -764,7 +819,7 @@ figure.chart {
   margin-bottom: 0.3rem;
   padding: 0.35rem 0.6rem;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--surface);
   box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
   font-size: 0.85rem;
@@ -858,9 +913,12 @@ button[aria-disabled='true'] {
     --muted: #333333;
     --line: #777777;
     --accent: #000000;
+    --accent-fill: #000000;
     --accent-text: #ffffff;
     --danger: #000000;
     --danger-bg: #ffffff;
+    --danger-fill: #ffffff;
+    --danger-text: #000000;
     --ok-bg: #ffffff;
     --info-bg: #ffffff;
     --chart: #555555;
@@ -868,6 +926,24 @@ button[aria-disabled='true'] {
 
   html {
     font-size: 11pt;
+  }
+
+  /* На бумаге красных полос нет: лист печатается чёрным по белому. */
+  body {
+    border-top: 0;
+  }
+
+  h1 {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .notice {
+    border-left: 0;
+  }
+
+  table.grid thead th {
+    border-bottom: 1px solid var(--line);
   }
 
   .topbar,
