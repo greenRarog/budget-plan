@@ -185,21 +185,11 @@ final class DocumentService
      */
     public function show(User $user, int $number): array
     {
-        return $this->read($user, $number)[0];
-    }
-
-    /**
-     * Документ из истории вместе с настройками бюджета: для печати нужен часовой пояс владельца.
-     *
-     * @return array{array<string, mixed>, array{timezone: string, atmDenominations: list<int>}}
-     */
-    public function read(User $user, int $number): array
-    {
         $open = $this->vault->open($user);
         $data = BudgetData::fromArray($open->state);
         $stored = $this->unseal($open, $data, $this->row($open, $number), $number);
 
-        return [[
+        return [
             'number' => $number,
             'isLast' => $number === $data->documentCount(),
             'committedAt' => $stored['committedAt'],
@@ -208,7 +198,7 @@ final class DocumentService
             'form' => $stored['form'],
             'document' => $stored['document'],
             'plan' => $stored['plan'],
-        ], $data->settings];
+        ];
     }
 
     /**

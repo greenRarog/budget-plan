@@ -248,10 +248,15 @@ test('конверты, начальные остатки и полная рас
   expect(commits).toEqual(['POST', 'POST']);
   await expect(page.getByRole('heading', { name: /Лист № 2\. Полная раскладка от/ })).toBeFocused();
   const steps = page.getByRole('listitem');
-  await expect(steps.filter({ hasText: 'Снять в банкомате 5 000 ₽' })).toHaveCount(1);
-  await expect(steps.filter({ hasText: 'Перевести с основного счёта на счёт «Отпуск» 5 000 ₽' })).toHaveCount(1);
-  await expect(steps.filter({ hasText: 'Положить в конверт «Ремонт» 6 300 ₽ — купюры: 5 000 × 1, 1 000 × 1, 200 × 1, 100 × 1 (из банкомата: 1 000 × 1, 200 × 1, 100 × 1)' })).toHaveCount(1);
-  await expect(steps.filter({ hasText: 'Положить в конверт «Резерв» 3 700 ₽ — купюры: 2 000 × 1, 1 000 × 1, 500 × 1, 200 × 1 (из банкомата: 2 000 × 1, 1 000 × 1, 500 × 1, 200 × 1)' })).toHaveCount(1);
+  await expect(steps.filter({ hasText: 'Снять в банкомате 5 000 ₽ — купюры: 2 000 × 1, 1 000 × 2, 500 × 1, 200 × 2, 100 × 1' })).toHaveCount(1);
+  await expect(steps.filter({ hasText: 'На основном счёте должно остаться 40 000 ₽ (на деле 39 960,50 ₽)' })).toHaveCount(1);
+  // Что положить в конверты и перевести на счета, видно из таблицы листа: в список это не выносится.
+  await expect(page.getByText('Перевести с основного счёта')).toHaveCount(0);
+  await expect(page.getByText('Положить в конверт')).toHaveCount(0);
+  await expect(page.locator('ol.steps > li')).toHaveCount(2);
+  await expect(page.getByRole('row', { name: /^Ремонт/ })).toContainText('6 300');
+  await expect(page.getByRole('row', { name: /^Резерв/ })).toContainText('3 700');
+  await expect(page.getByRole('row', { name: /^Отпуск/ })).toContainText('5 000');
   await expect(page.getByText('Внести наличные')).toHaveCount(0);
   await expect(page.getByText('Работа — 30 000 ₽, на карту')).toBeVisible();
   await expect(page.getByRole('row', { name: /^Ремонт/ })).toContainText('мастеру до пятницы');
@@ -293,7 +298,8 @@ test('изменение и удаление последнего листа, ч
 
   // Последний лист открывается с тем, что было набрано, и меняется.
   await page.goto('/documents/2');
-  await expect(page.getByText('Положить в конверт «Ремонт» 6 000 ₽')).toBeVisible();
+  await expect(page.getByRole('row', { name: /^Ремонт/ })).toContainText('6 000');
+  await expect(page.getByText('Снять в банкомате 5 000 ₽')).toBeVisible();
   await tabTo(page, page.getByRole('link', { name: 'Изменить лист' }), 'Tab', 60);
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/documents/2/edit');
@@ -310,14 +316,15 @@ test('изменение и удаление последнего листа, ч
   await page.keyboard.press('Enter');
   await expect(cell(page, 'Резерв', 'плюс')).toBeFocused();
   await page.keyboard.type('3000');
-  await expect(page.getByText('Положить в конверт «Ремонт» 7 000 ₽')).toBeVisible();
+  await expect(page.getByRole('row', { name: /^Ремонт/ })).toContainText('7 000');
   const save = page.getByRole('button', { name: 'Сохранить изменения' });
   await page.keyboard.press('Control+Enter');
   await expect(save).toHaveAttribute('aria-disabled', 'false');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/documents/2?done=1');
-  await expect(page.getByText('Положить в конверт «Ремонт» 7 000 ₽')).toBeVisible();
-  await expect(page.getByText('Положить в конверт «Ремонт» 6 000 ₽')).toHaveCount(0);
+  await expect(page.getByRole('row', { name: /^Ремонт/ })).toContainText('7 000');
+  await expect(page.getByRole('row', { name: /^Ремонт/ })).not.toContainText('6 000');
+  await expect(page.getByRole('row', { name: /^Резерв/ })).toContainText('3 000');
   // Примечание, которого не касались, после изменения листа осталось при своей строке.
   await expect(page.getByRole('row', { name: /^Резерв/ })).toContainText('из премии');
   await page.goto('/documents');
@@ -372,7 +379,11 @@ test('изменение и удаление последнего листа, ч
   await expect(page.getByRole('button', { name: 'Зафиксировать' })).toHaveAttribute('aria-disabled', 'false');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/documents/4?done=1');
-  await expect(page.getByText('Положить в конверт «Ремонт» 1 000 ₽')).toBeVisible();
+  await expect(page.getByRole('row', { name: /^Ремонт/ })).toContainText('1 000');
+  // Деньги пришли на карту, конверту нужны наличные: в списке только банкомат.
+  await expect(page.getByText('Снять в банкомате 1 000 ₽ — купюры: 1 000 × 1')).toBeVisible();
+  await expect(page.getByText('Положить в конверт')).toHaveCount(0);
+  await expect(page.locator('ol.steps > li')).toHaveCount(1);
 
   // После фиксации черновика больше нет: новый лист открывается пустым.
   await page.goto('/documents/new?type=quick');

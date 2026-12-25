@@ -5,7 +5,12 @@ import {
   actionText,
   dateText,
   DOCUMENT_LABELS,
+  LISTED_STEPS,
+  listedSteps,
+  NO_ATM,
+  noStepsText,
   noteIssueText,
+  NOTHING_BY_HAND,
   notesText,
   PLACE_LABELS,
   RECEIPT_LABELS,
@@ -25,6 +30,13 @@ const spec = JSON.parse(readFileSync(new URL('../../spec/print-text.json', impor
   notes: Array<{ notes: NoteCounts | null; text: string }>;
   names: Record<string, string>;
   actions: Array<{ action: PlanAction; text: string }>;
+  steps: {
+    listed: string[];
+    hidden: string[];
+    nothing: string;
+    noAtm: string;
+    lists: Array<{ kinds: string[]; shown: string[]; empty: string | null }>;
+  };
   noteIssues: Array<{ issue: { code: string; envelopeId: string | null; receiptIndex: number | null }; text: string }>;
   labels: Record<'document' | 'envelopeType' | 'place' | 'withdrawal' | 'receipt', Record<string, string>>;
 };
@@ -81,6 +93,32 @@ describe('тексты экрана совпадают с текстами PDF',
     it(`замечание о купюрах #${index} ${example.issue.code}`, () => {
       expect(noteIssueText(example.issue, name)).toBe(example.text);
     });
+  });
+
+  it('в список попадают только шаги, которых не видно из таблицы листа', () => {
+    expect(LISTED_STEPS).toEqual(spec.steps.listed);
+    expect(NOTHING_BY_HAND).toBe(spec.steps.nothing);
+    expect(NO_ATM).toBe(spec.steps.noAtm);
+    expect(spec.steps.hidden.filter((kind) => LISTED_STEPS.includes(kind))).toEqual([]);
+
+    const step = (kind: string): PlanAction => ({
+      kind,
+      plan: 100000,
+      actual: 100000,
+      envelopeId: 'e1',
+      notes: null,
+      newNotes: null,
+      purpose: null,
+      withdrawalKind: null,
+    });
+    expect(spec.steps.lists.length).toBeGreaterThan(3);
+    for (const example of spec.steps.lists) {
+      const actions = example.kinds.map(step);
+      expect(listedSteps(actions).map((action) => action.kind)).toEqual(example.shown);
+      if (example.empty !== null) {
+        expect(noStepsText(actions)).toBe(example.empty);
+      }
+    }
   });
 
   it('словари названий одинаковы', () => {

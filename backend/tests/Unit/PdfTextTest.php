@@ -85,4 +85,27 @@ final class PdfTextTest extends TestCase
         self::assertSame($labels['withdrawal'], Text::WITHDRAWAL);
         self::assertSame($labels['receipt'], Text::RECEIPT);
     }
+
+    public function testOnlyStepsNotVisibleInTheSheetTableAreListed(): void
+    {
+        $steps = self::spec()['steps'];
+        self::assertSame($steps['listed'], Text::LISTED_STEPS);
+        self::assertSame($steps['nothing'], Text::NOTHING_BY_HAND);
+        self::assertSame($steps['noAtm'], Text::NO_ATM);
+        self::assertSame([], array_intersect($steps['hidden'], Text::LISTED_STEPS));
+
+        $name = static fn (string $id): string => 'конверт';
+        $step = static fn (string $kind): array => ['kind' => $kind, 'plan' => 100000, 'actual' => 100000, 'envelopeId' => 'e1'];
+        self::assertGreaterThan(3, count($steps['lists']));
+        foreach ($steps['lists'] as $case) {
+            $actions = array_map($step, $case['kinds']);
+            self::assertSame(
+                array_map(static fn (string $kind): string => Text::action($step($kind), $name), $case['shown']),
+                Text::steps($actions, $name),
+            );
+            if ($case['empty'] !== null) {
+                self::assertSame($case['empty'], Text::noSteps($actions));
+            }
+        }
+    }
 }

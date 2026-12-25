@@ -30,6 +30,18 @@ final class Text
 
     public const array RECEIPT = ['income' => 'доход', 'storage_return' => 'возврат из хранения'];
 
+    /**
+     * Шаги, которые попадают в «Что сделать руками»: банкомат, размен, изъятия и остаток основного счёта.
+     * Что положить в конверты и перевести на счета, видно из таблицы листа, и в список не выносится.
+     */
+    public const array LISTED_STEPS = [
+        'deposit_cash', 'withdraw_cash', 'exchange_notes', 'withdrawal_from_cash', 'withdrawal_from_bank', 'leave_on_main',
+    ];
+
+    public const string NOTHING_BY_HAND = 'Руками делать ничего не нужно.';
+
+    public const string NO_ATM = 'В банкомат идти не нужно.';
+
     private const string NBSP = "\u{00a0}";
 
     private const array MONTHS = [
@@ -133,6 +145,31 @@ final class Text
     }
 
     /**
+     * Шаги для «Что сделать руками», в порядке выполнения.
+     *
+     * @param list<array<string, mixed>> $actions все шаги плана
+     * @param callable(string): string $name название конверта по его номеру
+     * @return list<string>
+     */
+    public static function steps(array $actions, callable $name): array
+    {
+        $listed = array_filter($actions, static fn (array $action): bool => in_array($action['kind'], self::LISTED_STEPS, true));
+
+        return array_values(array_map(static fn (array $action): string => self::action($action, $name), $listed));
+    }
+
+    /**
+     * Что написать, когда список пуст. Если остались только раскладка и переводы, руками делать есть что,
+     * но всё это видно из таблицы.
+     *
+     * @param list<array<string, mixed>> $actions все шаги плана
+     */
+    public static function noSteps(array $actions): string
+    {
+        return $actions === [] ? self::NOTHING_BY_HAND : self::NO_ATM;
+    }
+
+    /**
      * Шаг списка действий: что сделать руками. Сумма по плану, а если на деле она другая — обе.
      *
      * @param array<string, mixed> $action
@@ -154,13 +191,9 @@ final class Text
         }
 
         return match ($action['kind']) {
-            'take_from_envelope' => "Достать из конверта $envelope $sum$withNotes",
-            'transfer_from_goal' => "Перевести со счёта $envelope на основной счёт $sum",
             'deposit_cash' => "Внести наличные на основной счёт: $sum$withNotes",
             'withdraw_cash' => "Снять в банкомате $sum$withNotes",
             'exchange_notes' => "Разменять $sum" . ($notes === '' ? '' : ": отдать $notes") . ($fresh === '' ? '' : ", получить $fresh"),
-            'transfer_to_goal' => "Перевести с основного счёта на счёт $envelope $sum",
-            'put_into_envelope' => "Положить в конверт $envelope $sum$withNotes" . ($fresh === '' ? '' : " (из банкомата: $fresh)"),
             'withdrawal_from_cash' => "Вынуть из конверта $envelope $sum$purpose$withNotes",
             'withdrawal_from_bank' => "Вывести со счёта $envelope $sum$purpose",
             'leave_on_main' => "На основном счёте должно остаться $sum",

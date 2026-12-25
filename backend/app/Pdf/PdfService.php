@@ -6,7 +6,6 @@ use App\Ledger\DocumentService;
 use App\Ledger\ReportService;
 use App\Ledger\TreeService;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 
 /**
  * PDF листа, отчёта за период и пустого бланка (R11).
@@ -30,15 +29,15 @@ final class PdfService
 
     public function sheet(User $user, int $number): PdfFile
     {
-        [$stored, $settings] = $this->documents->read($user, $number);
-        $view = SheetView::build($stored, $settings['timezone']);
+        $stored = $this->documents->show($user, $number);
+        $view = SheetView::build($stored);
 
         return new PdfFile(
             sprintf('list-%d-%s.pdf', $number, $stored['document']['date']),
             $this->renderer->render(
                 view('pdf.sheet', $view)->render(),
                 'Лист бюджета',
-                'landscape',
+                'portrait',
                 'Лист № ' . $number . ' от ' . Text::date($stored['document']['date']),
             ),
         );
@@ -96,11 +95,5 @@ final class PdfService
                 'Пустой бланк',
             ),
         );
-    }
-
-    /** Время записи в часовом поясе бюджета: «05.11.2026 в 14:32». */
-    public static function moment(string $iso, string $timezone): string
-    {
-        return CarbonImmutable::parse($iso)->setTimezone($timezone)->format('d.m.Y в H:i');
     }
 }

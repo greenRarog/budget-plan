@@ -169,6 +169,33 @@ export function notesText(notes: NoteCounts | null): string {
     .join(', ');
 }
 
+/**
+ * Шаги, которые попадают в «Что сделать руками»: банкомат, размен, изъятия и остаток основного счёта.
+ * Что положить в конверты и перевести на счета, видно из таблицы листа, и в список не выносится.
+ */
+export const LISTED_STEPS: readonly string[] = [
+  'deposit_cash',
+  'withdraw_cash',
+  'exchange_notes',
+  'withdrawal_from_cash',
+  'withdrawal_from_bank',
+  'leave_on_main',
+];
+
+export const NOTHING_BY_HAND = 'Руками делать ничего не нужно.';
+
+export const NO_ATM = 'В банкомат идти не нужно.';
+
+/** Шаги для «Что сделать руками», в порядке выполнения. */
+export function listedSteps(actions: PlanAction[]): PlanAction[] {
+  return actions.filter((action) => LISTED_STEPS.includes(action.kind));
+}
+
+/** Что написать, когда список пуст. Если остались только раскладка и переводы, руками делать есть что, но всё это видно из таблицы. */
+export function noStepsText(actions: PlanAction[]): string {
+  return actions.length === 0 ? NOTHING_BY_HAND : NO_ATM;
+}
+
 /** Шаг списка действий: что сделать руками. Сумма по плану, а если на деле она другая — обе. */
 export function actionText(action: PlanAction, name: (id: string) => string): string {
   const envelope = action.envelopeId === null ? '' : `«${name(action.envelopeId)}»`;
@@ -179,10 +206,6 @@ export function actionText(action: PlanAction, name: (id: string) => string): st
     ? ` — ${action.purpose}${action.withdrawalKind ? ` (${WITHDRAWAL_LABELS[action.withdrawalKind]})` : ''}`
     : '';
   switch (action.kind) {
-    case 'take_from_envelope':
-      return `Достать из конверта ${envelope} ${sum}${withNotes}`;
-    case 'transfer_from_goal':
-      return `Перевести со счёта ${envelope} на основной счёт ${sum}`;
     case 'deposit_cash':
       return `Внести наличные на основной счёт: ${sum}${withNotes}`;
     case 'withdraw_cash':
@@ -190,12 +213,6 @@ export function actionText(action: PlanAction, name: (id: string) => string): st
     case 'exchange_notes': {
       const receive = notesText(action.newNotes);
       return `Разменять ${sum}${notes === '' ? '' : `: отдать ${notes}`}${receive === '' ? '' : `, получить ${receive}`}`;
-    }
-    case 'transfer_to_goal':
-      return `Перевести с основного счёта на счёт ${envelope} ${sum}`;
-    case 'put_into_envelope': {
-      const fresh = notesText(action.newNotes);
-      return `Положить в конверт ${envelope} ${sum}${withNotes}${fresh === '' ? '' : ` (из банкомата: ${fresh})`}`;
     }
     case 'withdrawal_from_cash':
       return `Вынуть из конверта ${envelope} ${sum}${purpose}${withNotes}`;

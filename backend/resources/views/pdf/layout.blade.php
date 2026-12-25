@@ -20,6 +20,7 @@ tfoot th, tfoot td { font-weight: bold; }
 tr { page-break-inside: avoid; }
 tr.group th { font-weight: bold; background: #f4f4f4; }
 small { font-size: 7.5pt; color: #333; font-weight: normal; }
+td.words { padding-left: 2.5mm; }
 table.facts { width: auto; table-layout: auto; }
 table.facts th, table.facts td { border: 0; padding: 0.6mm 6mm 0.6mm 0; }
 table.facts th { color: #333; }

@@ -23,7 +23,19 @@ final class PdfTest extends TestCase
     use BuildsBudget;
     use ThreeSheetBudget;
 
-    private const string SHEET_HEAD = 'Конверт Остаток наличными Остаток в банке Плюс Сумма Перенос в банк Итого наличными Итого в банке';
+    /** Шапка пустого бланка: он повторяет бумажный лист. */
+    private const string BLANK_HEAD = 'Конверт Остаток наличными Остаток в банке Плюс Сумма Перенос в банк Итого наличными Итого в банке';
+
+    private const string INITIAL_HEAD = 'Конверт Остаток наличными Остаток в банке Итого наличными Итого в банке';
+
+    /** Лист с движением денег печатается двумя таблицами: наличные и банк. */
+    private const string CASH_TITLE = 'Наличные: что положить в конверты, ₽';
+
+    private const string CASH_HEAD = 'Конверт Было Положить Купюрами Станет';
+
+    private const string BANK_TITLE = 'Банк: что перевести на счета, ₽';
+
+    private const string BANK_HEAD = 'Конверт Было Перевести Станет';
 
     protected function setUp(): void
     {
@@ -40,6 +52,15 @@ final class PdfTest extends TestCase
         self::assertSame((string) strlen((string) $response->getContent()), $response->headers->get('Content-Length'));
 
         return $response;
+    }
+
+    /**
+     * Строка таблицы наличных: конверт и суммы, купюры, остаток. Разборщик текста, которым тест читает файл,
+     * не ставит пробел между суммой и купюрами в соседней ячейке; в самом файле они в разных столбцах.
+     */
+    private static function cashRow(string $amounts, string $notes, string $end): string
+    {
+        return $amounts . $notes . ' ' . $end;
     }
 
     /** Любые пробелы и переносы строк сведены к одному пробелу. */
@@ -94,18 +115,23 @@ final class PdfTest extends TestCase
 
         self::assertInOrder([
             'Лист № 2. Полная раскладка от 10.04.2027',
-            'Записан 15.06.2027 в 15:00, время Europe/Moscow.',
             'Поступления',
             'Работа — 60 000 ₽, на карту',
             'Подработка — 5 000 ₽, наличными',
-            self::SHEET_HEAD,
-            // Остаток наличными, в банке, плюс, сумма, перенос в банк, итого наличными, итого в банке.
-            'Продукты основной 0 10 000 20 000 20 000 20 000 0 30 000',
+            // Наличные: было, положить, какими купюрами, станет. Изъятие в сейф подписано у остатка.
+            self::CASH_TITLE,
+            self::CASH_HEAD,
+            self::cashRow('Резерв 5 000 5 000', '5 000 × 1', '7 000 изъято 3 000'),
+            self::cashRow('Дом 4 000 25 000', '5 000 × 5', '28 000 изъято 1 000'),
+            'Всего 9 000 30 000 35 000',
+            // Банк: было, перевести с основного счёта, станет. Основному счёту переводить нечего.
+            self::BANK_TITLE,
+            self::BANK_HEAD,
+            'Продукты основной 10 000 30 000',
             'Цели',
-            'Отпуск 0 0 0 0 0',
-            'Накопления 0 30 000 15 000 15 000 15 000 0 45 000',
-            'Резерв 5 000 0 5 000 10 000 7 000 0',
-            'Дом 4 000 0 25 000 29 000 28 000 0',
+            'Накопления 30 000 15 000 45 000',
+            'Всего 40 000 15 000 75 000',
+            'Конверты без денег: Отпуск.',
             'Изъятия',
             '«Резерв», наличные: 3 000 ₽ — Сейф (на хранение)',
             '«Дом», наличные: 1 000 ₽ — Сейф (на хранение)',
@@ -116,16 +142,23 @@ final class PdfTest extends TestCase
             'Изъято на хранение 4 000 ₽, на целевой расход 0 ₽',
             'Что сделать руками',
             'Снять в банкомате 25 000 ₽ — купюры: 5 000 × 5',
-            'Перевести с основного счёта на счёт «Накопления» 15 000 ₽',
-            'Положить в конверт «Резерв» 5 000 ₽ — купюры: 5 000 × 1',
-            'Положить в конверт «Дом» 25 000 ₽ — купюры: 5 000 × 5 (из банкомата: 5 000 × 5)',
             'Вынуть из конверта «Резерв» 3 000 ₽ — Сейф (на хранение)',
             'Вынуть из конверта «Дом» 1 000 ₽ — Сейф (на хранение)',
             'На основном счёте должно остаться 30 000 ₽',
             'Поступление 2: купюры наличного поступления не названы: принят набор от крупных к мелким.',
         ], $text);
-        // Этот лист уже не последний: пометки о возможном изменении на нём нет.
-        self::assertStringNotContainsString('последний лист', $text);
+        // Что положить и перевести, видно из таблиц: в список действий это не выносится.
+        self::assertStringNotContainsString('Положить в конверт', $text);
+        self::assertStringNotContainsString('Перевести с основного', $text);
+        // В шапке только номер, вид и дата листа: времени записи нет.
+        self::assertStringNotContainsString('Записан', $text);
+        self::assertStringNotContainsString('Europe/Moscow', $text);
+        // Отпуск без денег не занимает строку ни в одной из таблиц.
+        self::assertSame(1, substr_count($text, 'Отпуск'));
+        // Каждая таблица и её итог напечатаны по одному разу.
+        self::assertSame(2, substr_count($text, 'Всего'));
+        self::assertSame(1, substr_count($text, self::CASH_HEAD));
+        self::assertSame(1, substr_count($text, self::BANK_HEAD));
     }
 
     public function testRevisionPdfShowsExactAmountsAndWhatWasCounted(): void
@@ -136,26 +169,32 @@ final class PdfTest extends TestCase
 
         self::assertInOrder([
             'Лист № 3. Ревизия от 05.05.2027',
-            'Это последний лист: его ещё можно изменить',
             'Сейф — 2 000 ₽, наличными, возврат из хранения',
-            self::SHEET_HEAD,
+            self::CASH_HEAD,
+            'Резерв 7 000 7 000',
+            // В доме насчитали 9 000 при 28 000 по учёту; вернулись 2 000, на поездку ушли 1 500.
+            self::cashRow('Дом 9 000 по учёту 28 000 2 000', '2 000 × 1', '9 500 изъято 1 500'),
+            'Всего 16 000 2 000 16 500',
+            self::BANK_HEAD,
             // Округлённая сумма не прячет точную: на счёте 28 040,50, по учёту было 30 000.
-            'Продукты основной 0 28 000 точно 28 040,50 по учёту 30 000 0 0 28 000 точно 28 040,50',
+            'Продукты основной 28 000 точно 28 040,50 по учёту 30 000 28 000 точно 28 040,50',
             'Цели',
-            'Отпуск 0 0 0 0 0',
-            'Накопления 0 45 000 0 0 45 000',
-            'Резерв 7 000 0 7 000 7 000 0',
-            'Дом 9 000 по учёту 28 000 0 2 000 11 000 9 500 0',
+            'Накопления 45 000 45 000',
+            'Всего 73 000 точно 73 040,50 0 73 000 точно 73 040,50',
+            'Конверты без денег: Отпуск.',
             '«Дом», наличные: 1 500 ₽ — Поездка (целевой расход)',
             'Поступило 2 000 ₽, из них возврат из хранения 2 000 ₽',
             'Разложено 2 000 ₽',
             'Сверено мест 10',
             'Потрачено с прошлой сверки 21 000 ₽ (точно 20 959,50 ₽)',
             'Изъято на хранение 0 ₽, на целевой расход 1 500 ₽',
-            'Положить в конверт «Дом» 2 000 ₽ — купюры: 2 000 × 1',
             'Вынуть из конверта «Дом» 1 500 ₽ — Поездка (целевой расход)',
             'На основном счёте должно остаться 28 000 ₽ (на деле 28 040,50 ₽)',
         ], $text);
+        // Лист последний, но пометки о времени записи и о возможном изменении в файле нет.
+        self::assertStringNotContainsString('Записан', $text);
+        self::assertStringNotContainsString('последний лист', $text);
+        self::assertStringNotContainsString('Положить в конверт', $text);
     }
 
     public function testEveryKindOfSheetPrintsWithItsOwnColumns(): void
@@ -168,7 +207,7 @@ final class PdfTest extends TestCase
         $initial = $this->text('/api/budget/documents/1/pdf', 'Лист № 1 от 01.04.2027');
         self::assertInOrder([
             'Лист № 1. Начальная ревизия от 01.04.2027',
-            'Конверт Остаток наличными Остаток в банке Итого наличными Итого в банке',
+            self::INITIAL_HEAD,
             'Продукты основной 0 10 000 по учёту 0 0 10 000',
             'Отпуск 0 0 0 0',
             'Накопления 0 30 000 по учёту 0 0 30 000',
@@ -178,7 +217,9 @@ final class PdfTest extends TestCase
             'Сверено мест 10',
             'На основном счёте должно остаться 10 000 ₽',
         ], $initial);
-        self::assertStringNotContainsString('Плюс', $initial);
+        // Начальная ревизия ничего не двигает: одна таблица остатков.
+        self::assertStringNotContainsString('Положить', $initial);
+        self::assertStringNotContainsString('Перевести', $initial);
         self::assertStringNotContainsString('Поступления', $initial);
 
         self::assertStringContainsString('Лист № 2. Полная раскладка', $this->text('/api/budget/documents/2/pdf', 'Лист № 2 от 10.04.2027'));
@@ -188,13 +229,22 @@ final class PdfTest extends TestCase
         self::assertInOrder([
             'Лист № 4. Быстрое пополнение от 20.05.2027',
             'Премия — 6 000 ₽, наличными',
-            'Конверт Плюс Перенос в банк Итого наличными Итого в банке',
-            'Дом 6 000 15 500 0',
+            self::CASH_TITLE,
+            'Конверт Положить Купюрами Станет',
+            self::cashRow('Дом 6 000', '5 000 × 1, 1 000 × 1', '15 500'),
+            self::BANK_TITLE,
+            'Денег на счетах в этом листе нет.',
             'Поступило 6 000 ₽',
             'Разложено 6 000 ₽',
-            'Положить в конверт «Дом» 6 000 ₽',
+            // Наличные пришли сами и кладутся в конверт: это видно из таблицы, банкомат не нужен.
+            'Что сделать руками',
+            'В банкомат идти не нужно.',
         ], $quick);
-        // Быстрое пополнение остатки не сверяет: ни столбцов остатков, ни строк других конвертов.
+        self::assertStringNotContainsString('Положить в конверт', $quick);
+        self::assertStringNotContainsString('Руками делать ничего не нужно', $quick);
+        // Быстрое пополнение остатки не сверяет: ни столбцов остатков, ни итогов, ни строк других конвертов.
+        self::assertStringNotContainsString('Было', $quick);
+        self::assertStringNotContainsString('Всего', $quick);
         self::assertStringNotContainsString('Остаток', $quick);
         self::assertStringNotContainsString('Сверено', $quick);
         self::assertStringNotContainsString('Резерв', $quick);
@@ -223,22 +273,30 @@ final class PdfTest extends TestCase
 
         $revision = $this->text('/api/budget/documents/3/pdf', 'Лист № 3 от 05.05.2027');
         self::assertInOrder([
-            'Продукты основной 0 30 000 0 0 30 000',
-            'Отпуск 0 0 5 000 5 000 5 000 0',
-            'Накопления 0 45 000 0 0 45 000',
+            self::CASH_HEAD,
+            'Цели',
+            self::cashRow('Отпуск 0 5 000', '5 000 × 1', '5 000'),
             // В резерве насчитали 7 500 при 7 000 по учёту.
-            'Резерв 7 500 по учёту 7 000 0 7 500 7 500 0',
-            // Дом не пересчитывали: остаток взят из учёта и так и подписан.
-            'Дом 28 000 не сверялся 0 не сверялся −5 000 23 000 23 000 0',
+            'Резерв 7 500 по учёту 7 000 7 500',
+            // Дом не пересчитывали: остаток взят из учёта и так и подписан. Минус — забрать из конверта.
+            'Дом 28 000 не сверялся −5 000 забрать 5 000 × 1 23 000',
+            // Наличные только переложены: всего их столько же.
+            'Всего 35 500 0 35 500',
+            self::BANK_HEAD,
+            'Продукты основной 30 000 30 000',
+            'Цели',
+            'Накопления 45 000 45 000',
+            'Всего 75 000 0 75 000',
             'Поступило 0 ₽',
             'Разложено 0 ₽',
             'Сверено мест 8, не сверялось 2',
             'Неучтённый приход 500 ₽',
-            'Достать из конверта «Дом» 5 000 ₽ — купюры: 5 000 × 1',
-            'Положить в конверт «Отпуск» 5 000 ₽ — купюры: 5 000 × 1',
             'На основном счёте должно остаться 30 000 ₽',
             '«Дом»: купюры, которые вынимаются, не названы: принят набор от крупных к мелким.',
         ], $revision);
+        self::assertStringNotContainsString('Достать из конверта', $revision);
+        self::assertStringNotContainsString('Положить в конверт', $revision);
+        self::assertStringNotContainsString('Конверты без денег', $revision);
         self::assertStringNotContainsString('Потрачено с прошлой сверки', $revision);
         self::assertStringNotContainsString('Изъят', $revision);
 
@@ -278,10 +336,59 @@ final class PdfTest extends TestCase
         $quick = $this->text('/api/budget/documents/4/pdf', 'Лист № 4 от 20.05.2027');
         self::assertInOrder([
             'Работа — 1 000 ₽, на карту, ещё не пришло',
-            'Конверт Плюс Перенос в банк Итого наличными Итого в банке',
-            'Продукты основной 1 000 1 000 0 31 000',
+            self::CASH_TITLE,
+            'Наличных в этом листе нет.',
+            'Конверт Перевести Станет',
+            'Продукты основной 31 000',
             'На основном счёте должно остаться 31 000 ₽',
         ], $quick);
+    }
+
+    public function testMoneyTakenBackFromAGoalAndFromAnEnvelopeIsMarked(): void
+    {
+        $this->owner();
+        // На счёте отпуска 300,40: по плану 300. В доме 4 000 наличными, в резерве 5 000.
+        $this->commit($this->form('initial', [], [
+            self::row('main', bank: '10000'),
+            self::row('trip', bank: '300,40'),
+            self::row('savings', bank: '30000'),
+            self::row('reserve', cash: '5000'),
+            self::row('home', cash: '4000'),
+        ], '2027-04-01'))->assertStatus(201);
+        // Ревизия: отпуск закрыт, его деньги вернулись на основной счёт; 2 000 переложены из резерва в дом,
+        // а 10 000 с основного счёта ушли в накопления.
+        $this->commit($this->form('revision', [], [
+            self::row('main', '-9700', '-9700'),
+            self::row('trip', '-300', '-300'),
+            self::row('savings', '10000', '10000'),
+            self::row('reserve', '-2000'),
+            self::row('home', '2000'),
+        ], '2027-04-10'))->assertStatus(201);
+
+        $text = $this->text('/api/budget/documents/2/pdf', 'Лист № 2 от 10.04.2027');
+        self::assertInOrder([
+            self::CASH_HEAD,
+            // Минус — забрать из конверта; купюры те, что вынимаются.
+            'Резерв 5 000 −2 000 забрать 2 000 × 1 3 000',
+            self::cashRow('Дом 4 000 2 000', '2 000 × 1', '6 000'),
+            'Всего 9 000 0 9 000',
+            self::BANK_HEAD,
+            // Основному счёту переводить нечего: видно только, сколько на нём было и стало.
+            'Продукты основной 10 000 300 точно 300,40',
+            'Цели',
+            // Счёт цели опустошён целиком: по плану 300, на деле уходят все 300,40.
+            'Отпуск 300 точно 300,40 −300 точно −300,40 на основной счёт 0',
+            'Накопления 30 000 10 000 40 000',
+            // Итог переводов считает только счета целей: 10 000 туда и 300 обратно.
+            'Всего 40 300 точно 40 300,40 9 700 точно 9 699,60 40 300 точно 40 300,40',
+            'Что сделать руками',
+            'На основном счёте должно остаться 300 ₽ (на деле 300,40 ₽)',
+        ], $text);
+        // Перекладывание и переводы в список не выносятся: банкомат здесь не нужен вовсе.
+        self::assertStringNotContainsString('Достать из конверта', $text);
+        self::assertStringNotContainsString('Перевести со счёта', $text);
+        self::assertStringNotContainsString('Снять в банкомате', $text);
+        self::assertStringNotContainsString('Конверты без денег', $text);
     }
 
     public function testRowNoteIsPrintedUnderTheEnvelopeNameAndTooLongOneIsRefused(): void
@@ -304,7 +411,7 @@ final class PdfTest extends TestCase
 
         $text = $this->text('/api/budget/documents/4/pdf', 'Лист № 4 от 01.06.2027');
         // Пометка стоит сразу под названием своего конверта, у строки без пометки ничего не добавлено.
-        self::assertInOrder(['Продукты основной мастеру до пятницы 1 000', 'Дом 500'], $text);
+        self::assertInOrder([self::cashRow('Дом 500', '500 × 1', '10 000'), 'Продукты основной мастеру до пятницы 29 000 точно 29 040,50'], $text);
         self::assertSame(1, substr_count($text, 'мастеру до пятницы'));
     }
 
@@ -324,8 +431,8 @@ final class PdfTest extends TestCase
         // Старый лист печатается с названиями на день фиксации — слово в слово, как до переименования.
         $after = $this->text('/api/budget/documents/2/pdf', 'Лист № 2 от 10.04.2027');
         self::assertSame($before, $after);
-        self::assertStringContainsString('Дом 4 000 0 25 000 29 000 28 000 0', $after);
-        self::assertStringContainsString('Положить в конверт «Дом» 25 000 ₽', $after);
+        self::assertStringContainsString(self::cashRow('Дом 4 000 25 000', '5 000 × 5', '28 000 изъято 1 000'), $after);
+        self::assertStringContainsString('Вынуть из конверта «Дом» 1 000 ₽', $after);
         self::assertStringNotContainsString('Квартира', $after);
         self::assertStringNotContainsString('Планы', $after);
 
@@ -343,7 +450,7 @@ final class PdfTest extends TestCase
     {
         $this->threeSheets();
         $old = $this->text('/api/budget/documents/3/pdf', 'Лист № 3 от 05.05.2027');
-        self::assertStringContainsString('Записан 15.06.2027 в 15:00', $old);
+        self::assertStringContainsString(self::cashRow('Дом 9 000 по учёту 28 000 2 000', '2 000 × 1', '9 500 изъято 1 500'), $old);
 
         // В доме оказалось 12 000, а не 9 000: лист исправляют через полчаса.
         $this->travel(30)->minutes();
@@ -352,10 +459,11 @@ final class PdfTest extends TestCase
         ])->assertOk();
 
         $new = $this->text('/api/budget/documents/3/pdf', 'Лист № 3 от 05.05.2027');
-        self::assertStringContainsString('Записан 15.06.2027 в 15:30', $new);
-        self::assertStringContainsString('Дом 12 000 по учёту 28 000 0 2 000 14 000 12 500 0', $new);
+        self::assertStringContainsString(self::cashRow('Дом 12 000 по учёту 28 000 2 000', '2 000 × 1', '12 500 изъято 1 500'), $new);
+        self::assertStringContainsString('Всего 19 000 2 000 19 500', $new);
         self::assertStringContainsString('Потрачено с прошлой сверки 18 000 ₽ (точно 17 959,50 ₽)', $new);
-        self::assertStringNotContainsString('9 500', $new);
+        self::assertStringNotContainsString('9 500 изъято', $new);
+        self::assertStringNotContainsString('16 500', $new);
         self::assertStringNotContainsString('21 000', $new);
 
         $may = $this->text('/api/budget/digest/pdf?kind=month&year=2027&index=5', 'Отчёт: Май 2027');
@@ -513,7 +621,7 @@ final class PdfTest extends TestCase
         self::assertStringContainsString('Листов пока нет. Отчёт появится после первого листа.', $report);
         // Конвертов ещё нет: в бланке только запасные строки.
         $blank = $this->text('/api/budget/blank/pdf', 'Пустой бланк');
-        self::assertStringContainsString(self::SHEET_HEAD, $blank);
+        self::assertStringContainsString(self::BLANK_HEAD, $blank);
         $this->get('/api/budget/documents/1/pdf')->assertStatus(404);
     }
 
@@ -552,7 +660,7 @@ final class PdfTest extends TestCase
             'Лист бюджета',
             'Дата:',
             'Поступления (откуда, сколько, наличными или на карту):',
-            self::SHEET_HEAD,
+            self::BLANK_HEAD,
             'Продукты основной',
             'Цели',
             'Накопления',
@@ -596,8 +704,20 @@ final class PdfTest extends TestCase
         }
         $this->putJson('/api/budget/tree', ['stateVersion' => 1, 'mainEnvelopeId' => 'e1', 'nodes' => $nodes])->assertOk();
         $this->commit($this->form('initial', [], $rows, '2027-04-01'))->assertStatus(201);
+        // Раскладка: каждому из 70 конвертов по 1 000 наличными. Строки есть в обеих таблицах листа.
+        $this->commit($this->form('full', [self::income('70000')], array_map(
+            static fn (int $i): array => self::row('e' . $i, '1000', bank: $i === 1 ? '71001,37' : null),
+            range(1, 70),
+        ), '2027-04-10'))->assertStatus(201);
 
-        foreach ([['/api/budget/documents/1/pdf', 'Лист № 1 от 01.04.2027', true], ['/api/budget/blank/pdf', 'Пустой бланк', false]] as [$url, $footer, $withAmounts]) {
+        // Адрес, подпись, шапки таблиц, размер листа A4 в пунктах, сколько раз напечатано каждое название и его точная сумма.
+        $portrait = [595.28, 841.89];
+        $files = [
+            ['/api/budget/documents/1/pdf', 'Лист № 1 от 01.04.2027', [self::INITIAL_HEAD], $portrait, 1, 2],
+            ['/api/budget/documents/2/pdf', 'Лист № 2 от 10.04.2027', [self::CASH_HEAD, self::BANK_HEAD], $portrait, 2, 2],
+            ['/api/budget/blank/pdf', 'Пустой бланк', [self::BLANK_HEAD], array_reverse($portrait), 1, 0],
+        ];
+        foreach ($files as [$url, $footer, $heads, [$width, $height], $timesName, $timesExact]) {
             $pdf = (string) $this->pdf($url)->getContent();
             $parsed = (new Parser())->parseContent($pdf);
             $pages = $parsed->getPages();
@@ -608,33 +728,43 @@ final class PdfTest extends TestCase
                 $flat = self::flat($page->getText());
                 // Шапка таблицы повторяется на каждой странице, где есть строки листа.
                 if (str_contains($flat, 'Конверт 0')) {
-                    self::assertStringContainsString($withAmounts ? 'Конверт Остаток наличными Остаток в банке Итого наличными Итого в банке' : self::SHEET_HEAD, $flat, "$url, страница " . ($index + 1));
+                    $found = array_filter($heads, static fn (string $head): bool => str_contains($flat, $head));
+                    self::assertNotSame([], $found, "$url, страница " . ($index + 1) . ': ' . $flat);
                 }
                 self::assertStringEndsWith($footer . ' · стр. ' . ($index + 1) . ' из ' . count($pages), $flat);
                 $raw .= "\n" . $page->getText();
-                // Ни одна надпись не начинается за полями листа A4, положенного набок.
+                // Ни одна надпись не начинается за полями листа.
                 foreach ($page->getDataTm() as $item) {
                     [$x, $y] = [(float) $item[0][4], (float) $item[0][5]];
                     self::assertGreaterThan(30, $x, "$url: текст «{$item[1]}» левее поля");
-                    self::assertLessThan(841.89 - 30, $x, "$url: текст «{$item[1]}» правее поля");
+                    self::assertLessThan($width - 30, $x, "$url: текст «{$item[1]}» правее поля");
                     self::assertGreaterThan(20, $y);
-                    self::assertLessThan(595.28 - 30, $y);
+                    self::assertLessThan($height - 30, $y);
                 }
             }
-            // Каждое название напечатано ровно один раз и целиком, каждая сумма на месте.
+            // Каждое название напечатано целиком и столько раз, в скольких таблицах оно есть; каждая сумма на месте.
             $solid = (string) preg_replace('/[\s\x{00a0}]+/u', '', $raw);
             foreach ($names as $index => $name) {
                 $needle = str_replace(' ', '', $name);
-                self::assertSame(1, substr_count($solid, $needle), "$url: «{$name}»");
-                if ($withAmounts) {
-                    // Остаток в банке и итог в банке: по плану 1 000, точно 1 0NN,37.
-                    self::assertSame(2, substr_count($solid, 'точно' . str_replace(' ', '', number_format(1001 + $index, 0, '', ' ')) . ',37'), $name);
-                }
+                self::assertSame($timesName, substr_count($solid, $needle), "$url: «{$name}»");
+                // Остаток в банке до и после: по плану 1 000, точно 1 0NN,37.
+                self::assertSame($timesExact, substr_count($solid, 'точно' . str_replace(' ', '', number_format(1001 + $index, 0, '', ' ')) . ',37'), $name);
             }
             // Длинное название перенесено на новую строку, а не вылезло из своей ячейки.
             self::assertStringNotContainsString($names[2], $raw);
             self::assertStringNotContainsString(str_replace(' ', "\u{00a0}", $names[2]), $raw);
         }
+
+        // Итог каждой таблицы напечатан один раз, в её конце, а не на каждой странице.
+        $sheet = $this->text('/api/budget/documents/2/pdf', 'Лист № 2 от 10.04.2027');
+        self::assertSame(2, substr_count($sheet, 'Всего'));
+        self::assertInOrder([
+            self::CASH_TITLE, 'Конверт 070', 'Всего 0 70 000 70 000',
+            // В банке 49 остатков округлены до 1 000 и 21 до 1 100: по плану 72 100, точно 72 510,90.
+            self::BANK_TITLE, 'Конверт 070', 'Всего 72 100 точно 72 510,90 0 72 100 точно 72 510,90',
+            // Каждому конверту нужна своя тысяча: банкомат выдаёт 70 купюр по 1 000.
+            'Снять в банкомате 70 000 ₽ — купюры: 1 000 × 70',
+        ], $sheet);
     }
 
     public function testMarkupInNamesIsPrintedAsText(): void
